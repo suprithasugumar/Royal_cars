@@ -1,0 +1,35 @@
+{
+  "name": "royal-cars",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo for Royal Cars, Kolathur, Chennai — REST API, customer website, staff admin panel, and shared UI kit.",
+  "workspaces": [
+    "server",
+    "web",
+    "admin",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web,admin -c blue,green,yellow \"npm run dev --workspace=server\" \"npm run dev --workspace=web\" \"npm run dev --workspace=admin\"",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:web": "npm run dev --workspace=web",
+    "dev:admin": "npm run dev --workspace=admin",
+    "build": "npm run build --workspace=packages/ui && npm run build --workspace=server && npm run build --workspace=web && npm run build --workspace=admin",
+    "typecheck": "npm run typecheck --workspace=packages/ui && npm run typecheck --workspace=server && npm run typecheck --workspace=web && npm run typecheck --workspace=admin",
+    "lint": "npm run lint --workspace=packages/ui && npm run lint --workspace=server && npm run lint --workspace=web && npm run lint --workspace=admin",
+    "prisma:generate": "npm run prisma:generate --workspace=server",
+    "prisma:migrate": "npm run prisma:migrate --workspace=server",
+    "prisma:seed": "npm run prisma:seed --workspace=server",
+    "test": "npm test --workspace=packages/ui && npm test --workspace=server"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.21.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.21.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "lighthouse": "^13.7.0",
+    "typescript-eslint": "^8.26.0"
+  }
+}

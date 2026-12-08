@@ -1,0 +1,250 @@
+:root {
+  color-scheme: light dark;
+
+  /* Light Theme Design Tokens (RGB triplets for Tailwind alpha modifiers) */
+  --rc-primary: 0 32 70; /* #002046 */
+  --rc-primary-container: 27 58 130; /* #1B3A82 */
+  --rc-secondary: 119 90 0; /* #775A00 */
+  --rc-secondary-container: 255 200 63; /* #FFC83F */
+  --rc-tertiary: 64 28 0; /* #401C00 */
+  --rc-tertiary-container: 35 66 132; /* #234284 */
+
+  --rc-surface: 250 249 255; /* #FAF9FF */
+  --rc-background: 250 249 255; /* #FAF9FF */
+  --rc-surface-container: 238 237 244; /* #EEEDF4 */
+  --rc-surface-card: 255 255 255; /* #FFFFFF */
+
+  --rc-on-surface: 22 25 35; /* #161923 */
+  --rc-on-surface-variant: 79 82 96; /* #4F5260 */
+  --rc-on-primary: 255 255 255; /* #FFFFFF */
+  --rc-on-secondary: 255 255 255; /* #FFFFFF */
+  --rc-on-secondary-container: 38 26 0; /* #261A00 */
+
+  --rc-outline: 117 118 130; /* #757682 */
+  --rc-outline-variant: 197 198 208; /* #C5C6D0 */
+
+  --rc-success: 22 128 60; /* #16803C */
+  --rc-success-container: 220 252 231; /* #DCFCE7 */
+  --rc-warning: 138 74 0; /* #8A4A00 */
+  --rc-warning-container: 254 243 199; /* #FEF3C7 */
+  --rc-error: 186 26 26; /* #BA1A1A */
+  --rc-error-container: 255 218 214; /* #FFDAD6 */
+
+  --rc-gold-accent: 212 160 23; /* #D4A017 */
+  --rc-gold-tint: 255 241 213; /* #FFF1D5 */
+  --rc-sold-badge: 191 28 28; /* #BF1C1C */
+  --rc-inverse-primary: 179 197 255; /* #B3C5FF */
+  --rc-whatsapp: 11 122 103; /* #0B7A67 */
+
+  --rc-own-board-bg: 232 238 250; /* #E8EEFA */
+  --rc-own-board-fg: 0 32 70; /* #002046 */
+  --rc-contacted-bg: 228 228 236; /* #E4E4EC */
+  --rc-contacted-fg: 79 82 96; /* #4F5260 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --rc-primary: 179 197 255; /* #B3C5FF */
+    --rc-primary-container: 45 84 176; /* #2D54B0 */
+    --rc-secondary: 255 213 107; /* #FFD56B */
+    --rc-secondary-container: 255 200 63; /* #FFC83F */
+    --rc-tertiary: 255 184 130; /* #FFB882 */
+    --rc-tertiary-container: 35 66 132; /* #234284 */
+
+    --rc-surface: 16 18 27; /* #10121B */
+    --rc-background: 16 18 27; /* #10121B */
+    --rc-surface-container: 27 30 43; /* #1B1E2B */
+    --rc-surface-card: 22 25 36; /* #161924 */
+
+    --rc-on-surface: 238 240 248; /* #EEF0F8 */
+    --rc-on-surface-variant: 174 178 194; /* #AEB2C2 */
+    --rc-on-primary: 0 26 60; /* #001A3C */
+    --rc-on-secondary: 38 26 0; /* #261A00 */
+    --rc-on-secondary-container: 38 26 0; /* #261A00 */
+
+    --rc-outline: 142 144 159; /* #8E909F */
+    --rc-outline-variant: 56 60 77; /* #383C4D */
+
+    --rc-success: 74 222 128; /* #4ADE80 */
+    --rc-success-container: 20 83 45; /* #14532D */
+    --rc-warning: 253 186 116; /* #FDBA74 */
+    --rc-warning-container: 92 49 0; /* #5C3100 */
+    --rc-error: 255 180 171; /* #FFB4AB */
+    --rc-error-container: 120 18 18; /* #781212 */
+
+    --rc-gold-accent: 234 179 8; /* #EAB308 */
+    --rc-gold-tint: 64 46 8; /* #402E08 */
+    --rc-sold-badge: 220 38 38; /* #DC2626 */
+    --rc-inverse-primary: 0 32 70; /* #002046 */
+    --rc-whatsapp: 11 122 103; /* #0B7A67 */
+
+    --rc-own-board-bg: 27 42 74; /* #1B2A4A */
+    --rc-own-board-fg: 179 197 255; /* #B3C5FF */
+    --rc-contacted-bg: 42 46 61; /* #2A2E3D */
+    --rc-contacted-fg: 185 189 204; /* #B9BDCC */
+  }
+}
+
+.dark {
+  --rc-primary: 179 197 255;
+  --rc-primary-container: 45 84 176;
+  --rc-secondary: 255 213 107;
+  --rc-secondary-container: 255 200 63;
+  --rc-tertiary: 255 184 130;
+  --rc-tertiary-container: 35 66 132;
+  --rc-surface: 16 18 27;
+  --rc-background: 16 18 27;
+  --rc-surface-container: 27 30 43;
+  --rc-surface-card: 22 25 36;
+  --rc-on-surface: 238 240 248;
+  --rc-on-surface-variant: 174 178 194;
+  --rc-on-primary: 0 26 60;
+  --rc-on-secondary: 38 26 0;
+  --rc-on-secondary-container: 38 26 0;
+  --rc-outline: 142 144 159;
+  --rc-outline-variant: 56 60 77;
+  --rc-success: 74 222 128;
+  --rc-success-container: 20 83 45;
+  --rc-warning: 253 186 116;
+  --rc-warning-container: 92 49 0;
+  --rc-error: 255 180 171;
+  --rc-error-container: 120 18 18;
+  --rc-gold-accent: 234 179 8;
+  --rc-gold-tint: 64 46 8;
+  --rc-sold-badge: 220 38 38;
+  --rc-inverse-primary: 0 32 70;
+  --rc-whatsapp: 11 122 103;
+  --rc-own-board-bg: 27 42 74;
+  --rc-own-board-fg: 179 197 255;
+  --rc-contacted-bg: 42 46 61;
+  --rc-contacted-fg: 185 189 204;
+}
+
+@layer base {
+  html {
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-size: clamp(0.9375rem, 0.2vw + 0.9rem, 1rem);
+    background-color: rgb(var(--rc-background));
+    color: rgb(var(--rc-on-surface));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Red Hat Display', system-ui, sans-serif;
+  }
+}
+
+/* Fluid Page Containers */
+.rc-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.rc-container-admin {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .rc-container,
+  .rc-container-admin {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rc-container,
+  .rc-container-admin {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+/* Legacy compact shell (still available when explicitly requested) */
+.rc-shell {
+  width: 100%;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Container queries for fluid car cards */
+.rc-cq-card {
+  container-type: inline-size;
+}
+
+.rc-cq-title {
+  font-size: 1rem;
+}
+
+.rc-cq-price {
+  font-size: 1.25rem;
+}
+
+@container (min-width: 340px) {
+  .rc-cq-title {
+    font-size: 1.125rem;
+  }
+  .rc-cq-price {
+    font-size: 1.375rem;
+  }
+}
+
+/* Safe-area inset utilities for notched devices & fixed bars */
+.rc-safe-bottom {
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+.rc-safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Enforce 44px touch targets on coarse-pointer (touch) devices */
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  a.rc-touch-target {
+    min-height: 44px;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.rc-scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.rc-scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
