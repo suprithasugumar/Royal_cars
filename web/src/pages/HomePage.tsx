@@ -1,0 +1,518 @@
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Car as CarIcon,
+  ChevronRight,
+  Handshake,
+  Search,
+  ShieldCheck,
+  Star,
+  Wrench,
+} from 'lucide-react';
+import { Button, Card, Select } from '@royal-cars/ui';
+import { CarCard } from '../components/CarCard';
+import { useShowroom } from '../components/ShowroomContext';
+import { BrandGridSkeleton, CarCardSkeleton } from '../components/Skeletons';
+import { fetchBrands, fetchCars, resolveAssetUrl } from '../lib/api';
+import { useDocumentMeta } from '../lib/seo';
+
+const BUDGET_OPTIONS = [
+  { label: 'All Budgets', value: '' },
+  { label: 'Under ₹6L', value: 'under-6l' },
+  { label: '₹6L–₹10L', value: '6l-10l' },
+  { label: 'Above ₹10L', value: 'above-10l' },
+];
+
+const FUEL_OPTIONS = [
+  { label: 'All Fuel Types', value: '' },
+  { label: 'Petrol', value: 'Petrol' },
+  { label: 'Diesel', value: 'Diesel' },
+  { label: 'CNG', value: 'CNG' },
+  { label: 'Diesel + CNG', value: 'Diesel+CNG' },
+  { label: 'Electric', value: 'Electric' },
+];
+
+const WHY_CHOOSE_ITEMS = [
+  {
+    title: 'T-Board FC & Permit Ready',
+    description:
+      'Active Tamil Nadu state permit, valid Fitness Certificate, and verified commercial endorsements.',
+    icon: ShieldCheck,
+  },
+  {
+    title: '120-Point Mechanical Check',
+    description:
+      'Engine, suspension, AC cooling, and odometer authenticity inspected at our Kolathur bay.',
+    icon: Wrench,
+  },
+  {
+    title: 'Same-Day Finance & RC',
+    description:
+      'Fast loan approvals and RTO ownership transfer handled end-to-end across Chennai.',
+    icon: BadgeCheck,
+  },
+  {
+    title: 'Zero Hidden Commission',
+    description:
+      'Direct showroom pricing with upfront documentation and zero surprise brokerage fees.',
+    icon: Handshake,
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    name: 'Saravanan M.',
+    location: 'Kolathur, Chennai · 2021 Dzire Tour S',
+    quote:
+      'Picked up a clean T-Board Dzire Tour S with fresh FC and permit in a single day. No hidden charges and transparent paperwork.',
+  },
+  {
+    name: 'Deepa Sundaram',
+    location: 'Anna Nagar, Chennai · 2020 Honda City ZX',
+    quote:
+      'Very polite team near Retteri Junction. They arranged our test drive and completed RC transfer smoothly within the promised week.',
+  },
+  {
+    name: 'Prakash Rajendran',
+    location: 'Perambur, Chennai · 2021 Ertiga Tour M',
+    quote:
+      'Bought my second Ertiga CNG cab from Royal Cars. Genuine odometer reading and fast finance approval with low down payment.',
+  },
+];
+
+export const HomePage: React.FC = () => {
+  const navigate = useNavigate();
+  const { settings } = useShowroom();
+
+  const [brand, setBrand] = React.useState('');
+  const [budget, setBudget] = React.useState('');
+  const [fuel, setFuel] = React.useState('');
+
+  const { data: brands = [], isLoading: brandsLoading } = useQuery({
+    queryKey: ['brands'],
+    queryFn: fetchBrands,
+    staleTime: 60 * 1000,
+  });
+
+  const { data: featuredRes, isLoading: featuredLoading } = useQuery({
+    queryKey: ['cars', 'featured'],
+    queryFn: () => fetchCars({ featured: true, status: 'AVAILABLE', limit: 8 }),
+    staleTime: 60 * 1000,
+  });
+
+  const autoDealerJsonLd = React.useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'AutoDealer',
+      name: settings.dealershipName,
+      telephone: settings.phone,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'No. 42, Paper Mills Road, Near Retteri Junction, Kolathur',
+        addressLocality: 'Chennai',
+        addressRegion: 'Tamil Nadu',
+        postalCode: '600099',
+        addressCountry: 'IN',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: settings.mapLat,
+        longitude: settings.mapLng,
+      },
+      openingHours: 'Mo-Su 09:30-20:30',
+    }),
+    [settings]
+  );
+
+  useDocumentMeta({
+    title: 'Royal Cars | Quality T-Board & Used Cars in Kolathur, Chennai',
+    description:
+      'Browse verified T-Board cabs and single-owner family cars at Royal Cars, Paper Mills Road, Kolathur, Chennai. Transparent prices, FC & permit ready.',
+    jsonLd: autoDealerJsonLd,
+  });
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (brand) params.set('brand', brand);
+    if (fuel) params.set('fuel', fuel);
+    if (budget === 'under-6l') {
+      params.set('budgetMax', '600000');
+    } else if (budget === '6l-10l') {
+      params.set('budgetMin', '600000');
+      params.set('budgetMax', '1000000');
+    } else if (budget === 'above-10l') {
+      params.set('budgetMin', '1000000');
+    }
+    const qs = params.toString();
+    navigate(`/cars${qs ? `?${qs}` : ''}`);
+  };
+
+  const featuredCars = featuredRes?.data ?? [];
+  const heroCarImage = resolveAssetUrl(
+    featuredCars[0]?.photos?.[0]?.url || '/seed-images/innova-crysta-gx.svg'
+  );
+
+  const brandSelectOptions = [
+    { label: 'All Brands', value: '' },
+    ...brands.map((b) => ({
+      label: `${b.brand} (${b.count})`,
+      value: b.brand,
+    })),
+  ];
+
+  return (
+    <div className="flex flex-col gap-10 md:gap-12 pb-6">
+      {/* Hero + Responsive Search Card */}
+      <section aria-label="Showroom introduction">
+        <div className="bg-[#002046] text-white pt-8 pb-12 md:py-12 xl:py-14">
+          <div className="rc-container grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            {/* Left Copy & CTAs */}
+            <div className="md:col-span-7 xl:col-span-6 flex flex-col items-start">
+              <span className="inline-flex items-center rounded-pill bg-[#FFC83F] px-3.5 py-1 text-xs font-bold text-[#261A00] tracking-tight mb-4">
+                Kolathur&apos;s #1 T-Board &amp; Used Car Hub
+              </span>
+
+              <h1 className="font-display text-hero-fluid font-extrabold text-white">
+                Quality T-Board &amp; Family Cars You Can Drive Home Today
+              </h1>
+
+              <p className="mt-3 text-body-fluid text-white/80 max-w-xl">
+                Handpicked yellow-board cabs with active FC &amp; permit and
+                single-owner family cars at transparent prices near Retteri
+                Junction, Kolathur.
+              </p>
+
+              <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <Link to="/cars" className="w-full sm:w-auto">
+                  <Button
+                    variant="gold"
+                    fullWidth
+                    size="lg"
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    className="sm:px-6"
+                  >
+                    Browse Inventory
+                  </Button>
+                </Link>
+                <Link to="/sell" className="w-full sm:w-auto">
+                  <Button
+                    variant="outline"
+                    fullWidth
+                    size="lg"
+                    className="bg-transparent border-white/40 text-white hover:bg-white/10 sm:px-6"
+                  >
+                    Sell Your Car
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Tablet/Laptop Right Column Search Card (768px - 1279px) */}
+            <div className="hidden md:block xl:hidden md:col-span-5">
+              <Card padding="md" className="shadow-toast">
+                <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3">
+                  <p className="font-display text-sm font-bold text-on-surface">
+                    Find Your Next Vehicle
+                  </p>
+                  <Select
+                    label="Brand"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    options={brandSelectOptions}
+                  />
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <Select
+                      label="Budget"
+                      value={budget}
+                      onChange={(e) => setBudget(e.target.value)}
+                      options={BUDGET_OPTIONS}
+                    />
+                    <Select
+                      label="Fuel Type"
+                      value={fuel}
+                      onChange={(e) => setFuel(e.target.value)}
+                      options={FUEL_OPTIONS}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    size="lg"
+                    leftIcon={<Search className="h-4 w-4" />}
+                  >
+                    Search Cars
+                  </Button>
+                </form>
+              </Card>
+            </div>
+
+            {/* Desktop Large Hero Image Panel with Navy Gradient Overlay (≥1280px) */}
+            <div className="hidden xl:block xl:col-span-6">
+              <div className="relative aspect-[4/3] w-full rounded-card overflow-hidden border border-white/15 shadow-toast bg-[#0D2B59]">
+                <img
+                  src={heroCarImage}
+                  alt="Royal Cars Kolathur featured showroom vehicle"
+                  width={800}
+                  height={600}
+                  fetchPriority="high"
+                  className="h-full w-full object-cover object-top"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t from-[#002046] via-[#002046]/35 to-transparent"
+                  aria-hidden="true"
+                />
+                <div className="absolute bottom-0 left-0 right-0 bg-[#002046]/90 backdrop-blur-sm px-5 py-4 border-t border-white/15 flex items-end justify-between gap-4">
+                  <div>
+                    <span className="inline-flex rounded-pill bg-[#FFC83F] px-2.5 py-0.5 text-[11px] font-bold text-[#261A00] mb-1.5">
+                      120-Point Inspected
+                    </span>
+                    <p className="font-display text-lg font-extrabold text-white">
+                      Paper Mills Road, Retteri Junction
+                    </p>
+                    <p className="text-xs text-white/80">
+                      Open all 7 days · Same-day RC &amp; Finance
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Stacked Search Card (<768px) & Desktop Horizontal Search Bar (≥1280px) */}
+        <div className="rc-container -mt-6 md:hidden xl:block xl:-mt-8 relative z-10">
+          <Card padding="md" className="shadow-card-hover">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="grid grid-cols-1 xl:grid-cols-4 gap-3 items-end"
+            >
+              <Select
+                label="Brand"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                options={brandSelectOptions}
+              />
+
+              <div className="grid grid-cols-2 xl:contents gap-3">
+                <Select
+                  label="Budget"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  options={BUDGET_OPTIONS}
+                />
+                <Select
+                  label="Fuel Type"
+                  value={fuel}
+                  onChange={(e) => setFuel(e.target.value)}
+                  options={FUEL_OPTIONS}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                fullWidth
+                size="lg"
+                leftIcon={<Search className="h-4 w-4" />}
+                className="h-11"
+              >
+                Search Cars
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </section>
+
+      {/* Featured Cars in Kolathur */}
+      <section className="rc-container flex flex-col gap-4" aria-labelledby="featured-heading">
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            id="featured-heading"
+            className="font-display text-section-fluid font-extrabold text-on-surface"
+          >
+            Featured Cars in Kolathur
+          </h2>
+          <Link
+            to="/cars"
+            className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-semibold text-primary hover:underline min-h-[44px] px-1 shrink-0"
+          >
+            <span>View All</span>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {featuredLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
+            <CarCardSkeleton />
+            <CarCardSkeleton />
+            <CarCardSkeleton />
+            <CarCardSkeleton />
+          </div>
+        ) : featuredCars.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
+            {featuredCars.map((car) => (
+              <CarCard key={car.id} car={car} />
+            ))}
+          </div>
+        ) : (
+          <Card padding="md" className="text-center text-sm text-on-surface-variant">
+            No featured cars right now.{' '}
+            <Link to="/cars" className="font-semibold text-primary underline">
+              Browse all stock
+            </Link>
+          </Card>
+        )}
+      </section>
+
+      {/* Popular Brands We Stock */}
+      <section className="rc-container flex flex-col gap-4" aria-labelledby="brands-heading">
+        <h2
+          id="brands-heading"
+          className="font-display text-section-fluid font-extrabold text-on-surface"
+        >
+          Popular Brands We Stock
+        </h2>
+
+        {brandsLoading ? (
+          <BrandGridSkeleton />
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {brands.map((item) => (
+              <Link
+                key={item.brand}
+                to={`/cars?brand=${encodeURIComponent(item.brand)}`}
+                className="group rounded-card border border-outline-variant bg-surface-card p-3.5 shadow-card hover:shadow-card-hover transition-shadow flex items-center justify-between gap-2 min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary"
+                    aria-hidden="true"
+                  >
+                    <CarIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-on-surface truncate">
+                      {item.brand}
+                    </p>
+                    <p className="text-[11px] text-on-surface-variant">
+                      {item.count} {item.count === 1 ? 'car' : 'cars'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 text-outline shrink-0 group-hover:translate-x-0.5 transition-transform"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Why Choose Royal Cars */}
+      <section className="rc-container flex flex-col gap-4" aria-labelledby="why-heading">
+        <h2
+          id="why-heading"
+          className="font-display text-section-fluid font-extrabold text-on-surface"
+        >
+          Why Choose Royal Cars
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {WHY_CHOOSE_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Card key={item.title} padding="md" className="flex flex-col gap-2.5">
+                <span
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-btn bg-gold-tint text-secondary"
+                  aria-hidden="true"
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="font-display text-base font-bold text-on-surface">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  {item.description}
+                </p>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* What Chennai Buyers Say */}
+      <section className="rc-container flex flex-col gap-4" aria-labelledby="reviews-heading">
+        <h2
+          id="reviews-heading"
+          className="font-display text-section-fluid font-extrabold text-on-surface"
+        >
+          What Chennai Buyers Say
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {TESTIMONIALS.map((review) => (
+            <Card key={review.name} padding="md" className="flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center gap-0.5" role="img" aria-label="5 out of 5 stars">
+                  {[0, 1, 2, 3, 4].map((starIdx) => (
+                    <Star
+                      key={starIdx}
+                      className="h-4 w-4 fill-[#FFC83F] text-[#D4A017]"
+                      aria-hidden="true"
+                    />
+                  ))}
+                </div>
+                <p className="text-sm text-on-surface leading-relaxed">
+                  &ldquo;{review.quote}&rdquo;
+                </p>
+              </div>
+              <div className="pt-2 border-t border-outline-variant/60">
+                <p className="font-display text-xs font-bold text-on-surface">
+                  {review.name}
+                </p>
+                <p className="text-[11px] text-on-surface-variant">
+                  {review.location}
+                </p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Navy CTA Card */}
+      <section className="rc-container" aria-label="Sell your car">
+        <div className="rounded-card bg-[#002046] text-white p-6 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5 shadow-card">
+          <div className="flex flex-col gap-2 max-w-xl">
+            <span className="inline-flex self-start rounded-pill bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#FFC83F]">
+              Instant Kolathur Valuation
+            </span>
+            <h2 className="font-display text-section-fluid font-extrabold leading-snug">
+              Want to Sell Your Car or T-Board Cab?
+            </h2>
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+              Get a fair market quote in 30 minutes with same-day payment and
+              hassle-free RTO transfer across Chennai.
+            </p>
+          </div>
+          <Link to="/sell" className="w-full md:w-auto shrink-0">
+            <Button
+              variant="gold"
+              fullWidth
+              size="lg"
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+              className="md:px-6"
+            >
+              Get Instant Quote
+            </Button>
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+};
