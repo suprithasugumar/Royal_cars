@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/adminlayout.tsx","./src/components/authcontext.tsx","./src/lib/api.ts","./src/lib/types.ts","./src/pages/carformpage.tsx","./src/pages/carsinventorypage.tsx","./src/pages/dashboardpage.tsx","./src/pages/enquiriespage.tsx","./src/pages/loginpage.tsx","./src/pages/settingspage.tsx"],"version":"5.9.3"}
