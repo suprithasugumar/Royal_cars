@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF9FF"/>
+      <stop offset="100%" stop-color="#E4EAF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="404" rx="290" ry="18" fill="#002046" opacity="0.12"/>
+  <path d="M130 348 L165 255 Q192 226 262 226 L485 226 Q545 232 595 274 L658 288 Q678 296 678 334 L678 356 L128 356 Z" fill="#CBD5E1" stroke="#002046" stroke-width="5"/>
+      <path d="M230 244 L478 244 L545 282 L202 282 Z" fill="#B3C5FF" opacity="0.8"/>
+      <circle cx="238" cy="360" r="42" fill="#0F172A" stroke="#94A3B8" stroke-width="7"/><circle cx="238" cy="360" r="16" fill="#CBD5E1"/>
+      <circle cx="574" cy="360" r="42" fill="#0F172A" stroke="#94A3B8" stroke-width="7"/><circle cx="574" cy="360" r="16" fill="#CBD5E1"/>
+  <text x="400" y="476" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#002046">2020 Toyota Innova Crysta GX</text>
+  <rect x="285" y="498" width="230" height="34" rx="8" fill="#EEEDF4" stroke="#C5C6D0"/>
+  <text x="400" y="520" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#002046">TN 02 BR 9104</text>
+</svg>

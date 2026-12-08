@@ -1,0 +1,118 @@
+// Prisma schema for Royal Cars (SQLite by default; easy to switch to Postgres).
+// To switch to PostgreSQL later:
+// 1. Change provider = "postgresql"
+// 2. Point DATABASE_URL to your Postgres connection string
+// 3. Re-run `npx prisma migrate dev`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Car {
+  id                 String     @id @default(cuid())
+  title              String
+  brand              String
+  model              String
+  year               Int
+  price              Int
+  kmDriven           Int
+  fuelType           String     // Petrol | Diesel | CNG | Diesel+CNG | Electric
+  transmission       String     // Manual | Automatic
+  boardType          String     // OWN | T_BOARD
+  owners             String     // 1st | 2nd | 3rd
+  registrationNumber String
+  fcValidTill        DateTime?
+  permitValidTill    DateTime?
+  insuranceValidTill DateTime?
+  insuranceType      String?
+  description        String     @default("")
+  featured           Boolean    @default(false)
+  status             String     @default("AVAILABLE") // AVAILABLE | SOLD
+  soldAt             DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  photos    CarPhoto[]
+  enquiries Enquiry[]
+
+  @@index([status, featured])
+  @@index([brand])
+  @@index([boardType])
+  @@index([price])
+}
+
+model CarPhoto {
+  id       String @id @default(cuid())
+  carId    String
+  url      String
+  position Int    @default(0)
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, position])
+}
+
+model Enquiry {
+  id            String       @id @default(cuid())
+  type          String       // TEST_DRIVE | CALLBACK | SELL_CAR | GENERAL
+  name          String
+  phone         String
+  carId         String?
+  message       String?
+  preferredDate DateTime?
+  status        String       @default("NEW") // NEW | CONTACTED
+  createdAt     DateTime     @default(now())
+
+  car         Car?         @relation(fields: [carId], references: [id], onDelete: SetNull)
+  sellRequest SellRequest?
+
+  @@index([status, createdAt])
+  @@index([type])
+}
+
+model SellRequest {
+  id                       String   @id @default(cuid())
+  enquiryId                String   @unique
+  brandModel               String
+  registrationYear         Int
+  boardType                String   // OWN | T_BOARD
+  fuelType                 String   // Petrol | Diesel | CNG | Diesel+CNG | Electric
+  kmDriven                 Int
+  registrationNumber       String
+  ownerName                String
+  mobile                   String
+  localityAndExpectedPrice String
+  createdAt                DateTime @default(now())
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+}
+
+model Staff {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  role         String   @default("STAFF") // MANAGER | STAFF
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ShowroomSettings {
+  id               Int      @id @default(1)
+  dealershipName   String
+  phone            String
+  address          String
+  whatsappNumber   String
+  openingHours     String
+  mapLat           Float
+  mapLng           Float
+  newEnquiryAlerts Boolean  @default(true)
+  autoHideSoldDays Int?
+  updatedAt        DateTime @updatedAt
+}
