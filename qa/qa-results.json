@@ -232,7 +232,7 @@
       {
         "app": "web",
         "scheme": "light",
-        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn",
+        "route": "/cars/cmxerjmc7000prc64q9hfcn31",
         "violations": []
       },
       {
@@ -262,7 +262,7 @@
       {
         "app": "admin",
         "scheme": "light",
-        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn/edit",
+        "route": "/cars/cmxerjmc7000prc64q9hfcn31/edit",
         "violations": []
       },
       {
@@ -292,7 +292,7 @@
       {
         "app": "web",
         "scheme": "dark",
-        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn",
+        "route": "/cars/cmxerjmc7000prc64q9hfcn31",
         "violations": []
       },
       {
@@ -322,7 +322,7 @@
       {
         "app": "admin",
         "scheme": "dark",
-        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn/edit",
+        "route": "/cars/cmxerjmc7000prc64q9hfcn31/edit",
         "violations": []
       },
       {
