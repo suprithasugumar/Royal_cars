@@ -1,0 +1,349 @@
+{
+  "phase3": [
+    {
+      "name": "Header Call Now tel: link",
+      "pass": true,
+      "details": "tel:+919840072190"
+    },
+    {
+      "name": "Mobile hamburger drawer opens",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Home featured cars from API",
+      "pass": true,
+      "details": "count=4"
+    },
+    {
+      "name": "Home Why Choose 4 cards",
+      "pass": true,
+      "details": "count=4"
+    },
+    {
+      "name": "Home buyer testimonials",
+      "pass": true,
+      "details": "count=3"
+    },
+    {
+      "name": "Footer Kolathur map link",
+      "pass": true,
+      "details": "https://www.google.com/maps/search/?api=1&query=13.1246,80.2095"
+    },
+    {
+      "name": "Home search carries over to /cars",
+      "pass": true,
+      "details": "Showing 3 verified vehicles"
+    },
+    {
+      "name": "Car Stock sold badge & struck-through price",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Car Stock empty state renders",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Car Stock API offline error state",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Car Detail specs, EMI hint, and WhatsApp car name",
+      "pass": true,
+      "details": "https://wa.me/919840072190?text=Hi%20Royal%20Cars%20Kolathur%2C%20I'm%20interested%20in%20the%202021%20Hyundai%20Creta%20SX%20(TN%2009%20DB%208041%2C%20%E2%82%B912%2C85%2C000).%20Please%20share%20more%20details."
+    },
+    {
+      "name": "Car Detail test drive booking submits",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Sold car detail hides booking form",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Floating WhatsApp does not overlap submit button",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Sell Your Car inline validation messages",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Sell Your Car submits and shows confirmation",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Contact map link & callback enquiry",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "404 page & SEO title/meta/OG/JSON-LD on all pages",
+      "pass": true,
+      "details": ""
+    }
+  ],
+  "phase4": [
+    {
+      "name": "Protected route redirects to /login when signed out",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Wrong password displays error toast",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Refresh preserves authenticated session",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Dashboard shows relative time & tel: links",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Cars chip tabs show counts",
+      "pass": true,
+      "details": "All Stock10"
+    },
+    {
+      "name": "Cars debounced search filters rows",
+      "pass": true,
+      "details": "rows=2"
+    },
+    {
+      "name": "FC/Permit fields appear only for T-Board",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Unsaved changes warning blocks navigation",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Create car with 3 photos works",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Edit car reorder & remove photo works",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Delete car confirmation removes vehicle",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Enquiries chips display counts",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Settings save & persist",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Sign Out clears session & redirects to login",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "STAFF role cannot see/use delete or settings controls",
+      "pass": true,
+      "details": ""
+    }
+  ],
+  "phase5": [
+    {
+      "name": "Step 1: Admin adds Featured T-Board car with photos",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Step 2: Car appears on Web Home & Car Stock live",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Step 3: Customer books test drive on /web",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Step 4: Enquiry appears in Admin within 30s without reload & badge increments",
+      "pass": true,
+      "details": "6 -> 7"
+    },
+    {
+      "name": "Step 5: Admin marks enquiry Contacted & badge decrements",
+      "pass": true,
+      "details": "7 -> 6"
+    },
+    {
+      "name": "Step 6: Admin marks car Sold & Web removes booking form",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Step 7: Auto-Hide Sold Cars hides sold vehicle from public listing",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Step 8: Sell request from Web appears in Admin with full details",
+      "pass": true,
+      "details": ""
+    }
+  ],
+  "phase7": {
+    "overflowFailures": [],
+    "tapTargetWarnings": [],
+    "imageFailures": []
+  },
+  "phase8": {
+    "axe": [
+      {
+        "app": "web",
+        "scheme": "light",
+        "route": "/",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "light",
+        "route": "/cars",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "light",
+        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "light",
+        "route": "/sell",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "light",
+        "route": "/contact",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "light",
+        "route": "/",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "light",
+        "route": "/cars",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "light",
+        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn/edit",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "light",
+        "route": "/enquiries",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "light",
+        "route": "/settings",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "dark",
+        "route": "/",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "dark",
+        "route": "/cars",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "dark",
+        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "dark",
+        "route": "/sell",
+        "violations": []
+      },
+      {
+        "app": "web",
+        "scheme": "dark",
+        "route": "/contact",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "dark",
+        "route": "/",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "dark",
+        "route": "/cars",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "dark",
+        "route": "/cars/cmxer2k5s000prcnkz3lhcmbn/edit",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "dark",
+        "route": "/enquiries",
+        "violations": []
+      },
+      {
+        "app": "admin",
+        "scheme": "dark",
+        "route": "/settings",
+        "violations": []
+      }
+    ],
+    "lighthouse": [],
+    "darkModeScreenshots": [
+      "dark-web-home.png",
+      "dark-web-car-detail.png",
+      "dark-admin-dashboard.png",
+      "dark-admin-cars.png"
+    ]
+  }
+}
