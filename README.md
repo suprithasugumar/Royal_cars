@@ -1,6 +1,6 @@
 # Royal Cars — Kolathur, Chennai
 
-Monorepo for **Royal Cars**, a used-car dealership in Kolathur, Chennai (`No. 42, Paper Mills Road, Near Retteri Junction, Kolathur, Chennai, Tamil Nadu 600099`).
+Monorepo for **Royal Cars** — Kolathur&apos;s T-Board Car Specialists (`No 4, Ayyappa Nagar, Senthil Nagar, Kolathur, Chennai, Tamil Nadu 600099`).
 
 ## Monorepo Structure
 
@@ -47,10 +47,10 @@ npm run prisma:migrate
 ### 4. Seed the Database
 
 Seeds:
-- Manager account: `rajesh@royalcars.in` / `ChangeMe123!`
-- Royal Cars Kolathur showroom settings
-- 10 realistic vehicles (including Own Board & T-Board cars and 1 sold vehicle) with local placeholder photos in `/server/seed-images`
-- 5 sample customer enquiries (including a Sell Car request)
+- Manager account: `balaji@royalcars.in` / `ChangeMe123!`
+- Royal Cars Kolathur showroom settings (Balaji N, `+91 99628 29559`, `No 4, Ayyappa Nagar, Senthil Nagar, Kolathur, Chennai, Tamil Nadu 600099`)
+- 10 realistic T-Board vehicles (with active FC, permit & insurance dates, and 1 sold vehicle) with local SVG assets in `/server/seed-images`
+- 5 sample customer enquiries (including a T-Board Sell Car request)
 
 ```bash
 npm run prisma:seed
@@ -81,7 +81,7 @@ npm run dev
 - **Tailwind Preset:** `/packages/ui/tailwind-preset.ts` (imported by both `web/tailwind.config.ts` and `admin/tailwind.config.ts`)
 - **Theme Tokens & Fonts:** `/packages/ui/src/styles.css`
   - **Fonts:** `Red Hat Display` (600/700/800) for headings, numbers, and prices; `Instrument Sans` (400/500/600) for body and labels; `JetBrains Mono` for registration plates and phone numbers
-  - **Light & Dark Mode:** Automatic via `prefers-color-scheme` CSS custom properties
+  - **Light & Dark Mode:** Light theme by default (`rc-theme` in `localStorage`) with interactive Sun/Moon toggle in header & Admin Settings (`light` / `dark` / `system`)
   - **Price Formatting:** `formatINR(585000)` → `₹5,85,000` (Indian digit grouping)
 - **Components:** `Button`, `Badge`, `Card`, `Input`, `Select`, `Textarea`, `Toggle`, `ChipTabs`, `StatCard`, `BottomNav`, `Toast` (`ToastProvider`, `useToast`)
 

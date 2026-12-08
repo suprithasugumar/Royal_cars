@@ -141,7 +141,6 @@ router.get('/cars/:id', async (req, res, next) => {
         status: 'AVAILABLE',
         OR: [
           { brand: car.brand },
-          { boardType: car.boardType },
           { price: { gte: minPrice, lte: maxPrice } },
         ],
       },
@@ -228,12 +227,12 @@ router.get('/settings/public', async (_req, res, next) => {
       where: { id: 1 },
       select: {
         dealershipName: true,
+        contactPerson: true,
         phone: true,
         address: true,
         whatsappNumber: true,
         openingHours: true,
-        mapLat: true,
-        mapLng: true,
+        mapUrl: true,
         autoHideSoldDays: true,
       },
     });
@@ -308,7 +307,7 @@ router.post('/sell-requests', publicPostLimiter, async (req, res, next) => {
           enquiryId: enquiry.id,
           brandModel: body.brandModel,
           registrationYear: body.registrationYear,
-          boardType: body.boardType,
+          boardType: 'T_BOARD',
           fuelType: body.fuelType,
           kmDriven: body.kmDriven,
           registrationNumber: body.registrationNumber.toUpperCase(),

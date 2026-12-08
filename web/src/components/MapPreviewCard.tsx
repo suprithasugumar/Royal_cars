@@ -1,11 +1,10 @@
 import React from 'react';
 import { ExternalLink, MapPin } from 'lucide-react';
-import { Button, cn } from '@royal-cars/ui';
+import { BUSINESS_INFO, Button, cn } from '@royal-cars/ui';
 import { buildGoogleMapsHref } from '../lib/formatters';
 
 export interface MapPreviewCardProps {
-  lat: number;
-  lng: number;
+  mapUrl?: string;
   buttonLabel?: string;
   variant?: 'footer' | 'surface';
   tall?: boolean;
@@ -13,14 +12,13 @@ export interface MapPreviewCardProps {
 }
 
 export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
-  lat,
-  lng,
-  buttonLabel = 'Open Kolathur Map',
+  mapUrl,
+  buttonLabel = 'Open Map',
   variant = 'footer',
   tall = false,
   className,
 }) => {
-  const mapsUrl = buildGoogleMapsHref(lat, lng);
+  const mapsUrl = buildGoogleMapsHref(mapUrl);
   const isFooter = variant === 'footer';
 
   return (
@@ -34,7 +32,12 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
       )}
     >
       {tall && !isFooter && (
-        <div className="relative h-40 md:h-52 w-full bg-own-board-bg border-b border-outline-variant overflow-hidden flex items-center justify-center">
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block relative h-40 md:h-52 w-full bg-own-board-bg border-b border-outline-variant overflow-hidden flex items-center justify-center group"
+        >
           {/* Clean stylized Kolathur street grid */}
           <svg
             className="absolute inset-0 h-full w-full opacity-35"
@@ -56,14 +59,15 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
             />
           </svg>
           <div className="relative z-10 flex flex-col items-center gap-1.5 text-center px-4">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-pill bg-[#002046] text-[#FFC83F] shadow-toast">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-pill bg-[#002046] text-[#FFC83F] shadow-toast group-hover:scale-105 transition-transform">
               <MapPin className="h-6 w-6" aria-hidden="true" />
             </span>
             <span className="rounded-pill bg-surface-card/95 border border-outline-variant px-3 py-1 text-xs font-bold text-on-surface shadow-card">
-              Royal Cars · Paper Mills Road, Retteri Junction
+              {BUSINESS_INFO.dealershipName} · {BUSINESS_INFO.streetAddress},{' '}
+              {BUSINESS_INFO.addressLocality}
             </span>
           </div>
-        </div>
+        </a>
       )}
 
       <div className="p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -81,7 +85,7 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
           </span>
           <div className="min-w-0">
             <p className="font-display text-sm font-bold leading-snug">
-              Retteri Junction, Kolathur
+              {BUSINESS_INFO.cityShort}
             </p>
             <p
               className={cn(
@@ -89,7 +93,7 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
                 isFooter ? 'text-white/75' : 'text-on-surface-variant'
               )}
             >
-              Paper Mills Road, Chennai 600099
+              {BUSINESS_INFO.streetAddress} · {BUSINESS_INFO.postalCode}
             </p>
           </div>
         </div>

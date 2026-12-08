@@ -241,6 +241,7 @@ adminRouter.post('/cars', async (req, res, next) => {
     const car = await prisma.car.create({
       data: {
         ...body,
+        boardType: 'T_BOARD',
         registrationNumber: body.registrationNumber.toUpperCase(),
         soldAt,
       },
@@ -286,6 +287,7 @@ async function handleUpdateCar(req: Request, res: Response, next: NextFunction) 
       where: { id: carId },
       data: {
         ...body,
+        boardType: 'T_BOARD',
         ...(body.registrationNumber
           ? { registrationNumber: body.registrationNumber.toUpperCase() }
           : {}),

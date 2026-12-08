@@ -6,10 +6,16 @@ import {
   Menu,
   MessageCircle,
   Phone,
+  Star,
+  UserCheck,
   X,
 } from 'lucide-react';
-import { Button, cn } from '@royal-cars/ui';
-import { buildTelHref, buildWhatsAppHref } from '../lib/formatters';
+import { BUSINESS_INFO, Button, ThemeToggle, cn } from '@royal-cars/ui';
+import {
+  buildGoogleMapsHref,
+  buildTelHref,
+  buildWhatsAppHref,
+} from '../lib/formatters';
 import { MapPreviewCard } from './MapPreviewCard';
 import { useShowroom } from './ShowroomContext';
 
@@ -39,9 +45,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   }, [drawerOpen]);
 
   const telHref = buildTelHref(settings.phone);
+  const mapsHref = buildGoogleMapsHref(settings.mapUrl);
   const whatsAppMessage = whatsAppCarName
     ? `Hi Royal Cars Kolathur, I'm interested in the ${whatsAppCarName}. Is it still available?`
-    : `Hi Royal Cars Kolathur, I'm looking for a car and would like to speak with your team.`;
+    : `Hi Royal Cars Kolathur, I'm looking for a T-Board car and would like to speak with your team.`;
   const whatsAppHref = buildWhatsAppHref(settings.whatsappNumber, whatsAppMessage);
 
   return (
@@ -64,7 +71,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 {settings.dealershipName}
               </span>
               <span className="block text-[11px] lg:text-xs font-medium text-on-surface-variant leading-tight truncate">
-                Kolathur, Chennai
+                {BUSINESS_INFO.cityShort}
               </span>
             </div>
           </Link>
@@ -115,6 +122,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </Button>
             </a>
 
+            <ThemeToggle />
+
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -154,12 +163,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     {settings.dealershipName}
                   </p>
                   <p className="text-xs text-white/75">
-                    Kolathur&apos;s Trusted T-Board &amp; Family Car Hub
+                    {BUSINESS_INFO.tagline}
                   </p>
                 </div>
               </div>
-              <p className="text-xs text-white/85 leading-relaxed">
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-white/85 hover:text-[#FFC83F] leading-relaxed underline-offset-2 hover:underline"
+              >
                 {settings.address}
+              </a>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFC83F]">
+                <Star className="h-3.5 w-3.5 fill-[#FFC83F] shrink-0" aria-hidden="true" />
+                <span>{BUSINESS_INFO.ratingText}</span>
               </p>
             </div>
 
@@ -209,15 +227,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   />
                   <span>{settings.openingHours}</span>
                 </div>
+                <div className="flex items-center gap-2">
+                  <UserCheck
+                    className="h-3.5 w-3.5 text-[#FFC83F] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Contact: {settings.contactPerson || BUSINESS_INFO.contactPerson}
+                  </span>
+                </div>
               </div>
             </div>
 
             {/* Col 4: Map Card */}
             <div className="lg:col-span-3">
               <MapPreviewCard
-                lat={settings.mapLat}
-                lng={settings.mapLng}
-                buttonLabel="Open Kolathur Map"
+                mapUrl={settings.mapUrl}
+                buttonLabel="Open Map"
                 variant="footer"
               />
             </div>
@@ -225,9 +251,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
           <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-white/60">
             <p>
-              &copy; {new Date().getFullYear()} {settings.dealershipName}, Kolathur, Chennai.
+              &copy; {new Date().getFullYear()} {settings.dealershipName}, {BUSINESS_INFO.cityShort}.
             </p>
-            <p>Verified Own Board &amp; T-Board Used Vehicles</p>
+            <p>Verified T-Board Commercial Vehicles</p>
           </div>
         </div>
       </footer>

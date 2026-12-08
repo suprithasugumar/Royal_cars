@@ -1,6 +1,6 @@
 export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Diesel+CNG' | 'Electric';
 export type Transmission = 'Manual' | 'Automatic';
-export type BoardType = 'OWN' | 'T_BOARD';
+export type BoardType = 'T_BOARD';
 export type OwnersOption = '1st' | '2nd' | '3rd';
 export type CarStatus = 'AVAILABLE' | 'SOLD';
 export type EnquiryType = 'TEST_DRIVE' | 'CALLBACK' | 'SELL_CAR' | 'GENERAL';
@@ -85,12 +85,12 @@ export interface Enquiry {
 export interface ShowroomSettings {
   id: number;
   dealershipName: string;
+  contactPerson: string;
   phone: string;
   address: string;
   whatsappNumber: string;
   openingHours: string;
-  mapLat: number;
-  mapLng: number;
+  mapUrl: string;
   newEnquiryAlerts: boolean;
   autoHideSoldDays: number | null;
 }

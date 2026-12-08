@@ -3,10 +3,10 @@ import type { Config } from 'tailwindcss';
 /**
  * Shared Tailwind CSS preset for Royal Cars (/web & /admin).
  * Color tokens reference CSS custom properties defined in `@royal-cars/ui/styles.css`
- * so light and dark themes switch automatically via `prefers-color-scheme`.
+ * Light theme is active by default on :root and dark theme activates via `.dark` class.
  */
 const royalCarsPreset: Partial<Config> = {
-  darkMode: 'media',
+  darkMode: 'class',
   theme: {
     screens: {
       xs: '0px',

@@ -7,7 +7,6 @@ export type BadgeVariant =
   | 'sold'
   | 'featured'
   | 't-board'
-  | 'own-board'
   | 'new'
   | 'contacted';
 
@@ -21,7 +20,6 @@ const variantClasses: Record<BadgeVariant, string> = {
   sold: 'bg-sold-badge text-white',
   featured: 'bg-secondary-container text-on-secondary-container',
   't-board': 'bg-secondary-container text-on-secondary-container',
-  'own-board': 'bg-own-board-bg text-own-board-fg',
   new: 'bg-gold-tint text-secondary border border-gold-accent/30',
   contacted: 'bg-contacted-bg text-contacted-fg',
 };
@@ -31,7 +29,6 @@ const defaultLabels: Record<BadgeVariant, string> = {
   sold: 'Sold',
   featured: 'Featured',
   't-board': 'T-Board',
-  'own-board': 'Own Board',
   new: 'New',
   contacted: 'Contacted',
 };

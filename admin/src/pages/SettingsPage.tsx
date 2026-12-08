@@ -3,27 +3,31 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { LogOut, Save, UserCheck } from 'lucide-react';
+import { LogOut, Monitor, Moon, Save, Sun } from 'lucide-react';
 import {
+  BUSINESS_INFO,
   Badge,
   Button,
   Card,
   Input,
   Textarea,
   Toggle,
+  cn,
+  useTheme,
   useToast,
+  type ThemePreference,
 } from '@royal-cars/ui';
 import { useAuth } from '../components/AuthContext';
 import { fetchAdminSettings, updateAdminSettings } from '../lib/api';
 
 const settingsSchema = z.object({
   dealershipName: z.string().trim().min(2).max(120),
+  contactPerson: z.string().trim().min(2).max(100),
   phone: z.string().trim().min(8).max(20),
   whatsappNumber: z.string().trim().min(8).max(20),
   address: z.string().trim().min(5).max(300),
   openingHours: z.string().trim().min(3).max(120),
-  mapLat: z.coerce.number().min(-90).max(90),
-  mapLng: z.coerce.number().min(-180).max(180),
+  mapUrl: z.string().trim().url('Enter a valid Google Maps link').max(500),
   newEnquiryAlerts: z.boolean(),
   autoHideEnabled: z.boolean(),
   autoHideDaysValue: z.coerce.number().int().min(0).max(3650),
@@ -31,10 +35,21 @@ const settingsSchema = z.object({
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
 
+const THEME_OPTIONS: Array<{
+  value: ThemePreference;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+];
+
 export const SettingsPage: React.FC = () => {
   const { staff, logout } = useAuth();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
+  const { preference, setTheme } = useTheme();
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['admin-settings'],
@@ -51,13 +66,13 @@ export const SettingsPage: React.FC = () => {
   } = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
-      dealershipName: 'Royal Cars',
-      phone: '+91 98400 72190',
-      whatsappNumber: '919840072190',
-      address: '',
-      openingHours: '',
-      mapLat: 13.1246,
-      mapLng: 80.2095,
+      dealershipName: BUSINESS_INFO.dealershipName,
+      contactPerson: BUSINESS_INFO.contactPerson,
+      phone: BUSINESS_INFO.phoneDisplay,
+      whatsappNumber: BUSINESS_INFO.whatsappNumber,
+      address: BUSINESS_INFO.address,
+      openingHours: BUSINESS_INFO.openingHours,
+      mapUrl: BUSINESS_INFO.mapUrl,
       newEnquiryAlerts: true,
       autoHideEnabled: true,
       autoHideDaysValue: 30,
@@ -68,12 +83,12 @@ export const SettingsPage: React.FC = () => {
     if (!settings) return;
     reset({
       dealershipName: settings.dealershipName,
+      contactPerson: settings.contactPerson || BUSINESS_INFO.contactPerson,
       phone: settings.phone,
       whatsappNumber: settings.whatsappNumber,
       address: settings.address,
       openingHours: settings.openingHours,
-      mapLat: settings.mapLat,
-      mapLng: settings.mapLng,
+      mapUrl: settings.mapUrl || BUSINESS_INFO.mapUrl,
       newEnquiryAlerts: settings.newEnquiryAlerts,
       autoHideEnabled: settings.autoHideSoldDays !== null,
       autoHideDaysValue: settings.autoHideSoldDays ?? 30,
@@ -84,12 +99,12 @@ export const SettingsPage: React.FC = () => {
     mutationFn: (values: SettingsFormValues) =>
       updateAdminSettings({
         dealershipName: values.dealershipName,
+        contactPerson: values.contactPerson,
         phone: values.phone,
         whatsappNumber: values.whatsappNumber,
         address: values.address,
         openingHours: values.openingHours,
-        mapLat: values.mapLat,
-        mapLng: values.mapLng,
+        mapUrl: values.mapUrl,
         newEnquiryAlerts: values.newEnquiryAlerts,
         autoHideSoldDays: values.autoHideEnabled ? values.autoHideDaysValue : null,
       }),
@@ -126,8 +141,18 @@ export const SettingsPage: React.FC = () => {
         <div className="md:col-span-6 flex flex-col gap-6">
           <Card padding="md" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary">
-                <UserCheck className="h-5 w-5" aria-hidden="true" />
+              <span
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary font-display text-sm font-extrabold"
+                aria-hidden="true"
+              >
+                {staff?.name
+                  ? staff.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0]?.toUpperCase() ?? '')
+                      .join('')
+                  : BUSINESS_INFO.managerInitials}
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -159,11 +184,18 @@ export const SettingsPage: React.FC = () => {
               Showroom Details
             </h2>
 
-            <Input
-              label="Dealership Name"
-              error={errors.dealershipName?.message}
-              {...register('dealershipName')}
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <Input
+                label="Dealership Name"
+                error={errors.dealershipName?.message}
+                {...register('dealershipName')}
+              />
+              <Input
+                label="Contact Person"
+                error={errors.contactPerson?.message}
+                {...register('contactPerson')}
+              />
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               <Input
@@ -193,24 +225,13 @@ export const SettingsPage: React.FC = () => {
               {...register('openingHours')}
             />
 
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Map Latitude"
-                type="number"
-                step="any"
-                mono
-                error={errors.mapLat?.message}
-                {...register('mapLat')}
-              />
-              <Input
-                label="Map Longitude"
-                type="number"
-                step="any"
-                mono
-                error={errors.mapLng?.message}
-                {...register('mapLng')}
-              />
-            </div>
+            <Input
+              label="Google Maps Link"
+              type="url"
+              placeholder={BUSINESS_INFO.mapUrl}
+              error={errors.mapUrl?.message}
+              {...register('mapUrl')}
+            />
           </Card>
         </div>
 
@@ -250,6 +271,44 @@ export const SettingsPage: React.FC = () => {
                   {...register('autoHideDaysValue')}
                 />
               )}
+            </div>
+
+            <div className="pt-2 border-t border-outline-variant/60 flex flex-col gap-2.5">
+              <div>
+                <p className="text-sm font-medium text-on-surface">Theme</p>
+                <p className="text-xs text-on-surface-variant">
+                  Default is Light for new visitors; saved in browser storage.
+                </p>
+              </div>
+              <div
+                role="radiogroup"
+                aria-label="Theme preference"
+                className="grid grid-cols-3 gap-1.5 rounded-btn bg-surface-container p-1 border border-outline-variant"
+              >
+                {THEME_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const active = preference === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setTheme(opt.value)}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1.5 rounded-btn px-3 py-2 text-xs font-semibold transition-colors min-h-[38px]',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container',
+                        active
+                          ? 'bg-primary text-on-primary shadow-card'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <Button

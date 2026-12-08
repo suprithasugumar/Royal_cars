@@ -35,7 +35,7 @@ export const CarCard: React.FC<CarCardProps> = ({
               src={coverUrl}
               srcSet={coverSrcSet}
               sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-              alt={`${car.title} — ${car.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'} used car at Royal Cars Kolathur`}
+              alt={`${car.title} — T-Board commercial car at Royal Cars Kolathur`}
               loading="lazy"
               className={cn(
                 'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]',
@@ -53,9 +53,7 @@ export const CarCard: React.FC<CarCardProps> = ({
             {isSold ? (
               <Badge variant="sold">Sold</Badge>
             ) : (
-              <Badge variant={car.boardType === 'T_BOARD' ? 't-board' : 'own-board'}>
-                {car.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'}
-              </Badge>
+              <Badge variant="t-board">T-Board</Badge>
             )}
           </div>
 

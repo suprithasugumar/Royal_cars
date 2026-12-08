@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
+import { BUSINESS_INFO } from '@royal-cars/ui/business';
 
 const prisma = new PrismaClient();
 
@@ -24,45 +25,37 @@ async function main() {
   const passwordHash = await bcrypt.hash('ChangeMe123!', 12);
   const manager = await prisma.staff.create({
     data: {
-      name: 'Rajesh Kumar',
-      email: 'rajesh@royalcars.in',
-      phone: '+91 98400 72190',
+      name: BUSINESS_INFO.contactPerson,
+      email: BUSINESS_INFO.managerEmail,
+      phone: BUSINESS_INFO.phoneDisplay,
       passwordHash,
       role: 'MANAGER',
     },
   });
 
   // 2. Showroom Settings (single row id = 1)
+  const settingsData = {
+    dealershipName: BUSINESS_INFO.dealershipName,
+    contactPerson: BUSINESS_INFO.contactPerson,
+    phone: BUSINESS_INFO.phoneDisplay,
+    address: BUSINESS_INFO.address,
+    whatsappNumber: BUSINESS_INFO.whatsappNumber,
+    openingHours: BUSINESS_INFO.openingHours,
+    mapUrl: BUSINESS_INFO.mapUrl,
+    newEnquiryAlerts: true,
+    autoHideSoldDays: 30,
+  };
+
   await prisma.showroomSettings.upsert({
     where: { id: 1 },
-    update: {
-      dealershipName: 'Royal Cars',
-      phone: '+91 98400 72190',
-      address:
-        'No. 42, Paper Mills Road, Near Retteri Junction, Kolathur, Chennai, Tamil Nadu 600099',
-      whatsappNumber: '919840072190',
-      openingHours: 'Open all 7 days: 9:30 AM – 8:30 PM',
-      mapLat: 13.1246,
-      mapLng: 80.2095,
-      newEnquiryAlerts: true,
-      autoHideSoldDays: 30,
-    },
+    update: settingsData,
     create: {
       id: 1,
-      dealershipName: 'Royal Cars',
-      phone: '+91 98400 72190',
-      address:
-        'No. 42, Paper Mills Road, Near Retteri Junction, Kolathur, Chennai, Tamil Nadu 600099',
-      whatsappNumber: '919840072190',
-      openingHours: 'Open all 7 days: 9:30 AM – 8:30 PM',
-      mapLat: 13.1246,
-      mapLng: 80.2095,
-      newEnquiryAlerts: true,
-      autoHideSoldDays: 30,
+      ...settingsData,
     },
   });
 
-  // 3. 10 Realistic Cars
+  // 3. 10 Realistic T-Board Cars Only
   const carsSeed = [
     {
       title: '2021 Maruti Dzire Tour S',
@@ -96,19 +89,19 @@ async function main() {
       brand: 'Toyota',
       model: 'Innova Crysta GX',
       year: 2020,
-      price: 1490000,
-      kmDriven: 58400,
+      price: 1540000,
+      kmDriven: 78400,
       fuelType: 'Diesel',
       transmission: 'Manual',
-      boardType: 'OWN',
+      boardType: 'T_BOARD',
       owners: '1st',
       registrationNumber: 'TN 02 BR 9104',
-      fcValidTill: null,
-      permitValidTill: null,
+      fcValidTill: daysFromNow(295),
+      permitValidTill: daysFromNow(460),
       insuranceValidTill: daysFromNow(240),
       insuranceType: 'Comprehensive',
       description:
-        'Well-maintained 7-seater Innova Crysta GX 2.4 Diesel with complete Toyota showroom service records from Anna Nagar. New Bridgestone tyres and spotless beige interior.',
+        'Commercial 7-seater T-Board Innova Crysta GX 2.4 Diesel with active All-India tourist permit, fresh Fitness Certificate, and full Toyota service history.',
       featured: true,
       status: 'AVAILABLE',
       soldAt: null,
@@ -130,12 +123,12 @@ async function main() {
       boardType: 'T_BOARD',
       owners: '2nd',
       registrationNumber: 'TN 09 CW 3318',
-      fcValidTill: daysFromNow(180),
+      fcValidTill: daysFromNow(-12),
       permitValidTill: daysFromNow(260),
       insuranceValidTill: daysFromNow(120),
       insuranceType: 'Third Party',
       description:
-        'Reliable Toyota Etios GD diesel T-Board sedan. Recently delivered to a happy customer in Perambur.',
+        'Reliable Toyota Etios GD diesel T-Board sedan. Recently delivered to a fleet operator in Kolathur.',
       featured: false,
       status: 'SOLD',
       soldAt: daysFromNow(-5),
@@ -146,39 +139,12 @@ async function main() {
       ],
     },
     {
-      title: '2022 Maruti Swift VXi',
-      brand: 'Maruti Suzuki',
-      model: 'Swift VXi',
-      year: 2022,
-      price: 645000,
-      kmDriven: 29800,
-      fuelType: 'Petrol',
-      transmission: 'Manual',
-      boardType: 'OWN',
-      owners: '1st',
-      registrationNumber: 'TN 05 DJ 7742',
-      fcValidTill: null,
-      permitValidTill: null,
-      insuranceValidTill: daysFromNow(290),
-      insuranceType: 'Zero Dep',
-      description:
-        'Pearl Arctic White 2022 Swift VXi DualJet petrol, driven 29,800 km in Kolathur. Steering-mounted controls, reverse parking sensors, and full Maruti service history.',
-      featured: false,
-      status: 'AVAILABLE',
-      soldAt: null,
-      photos: [
-        '/seed-images/swift-vxi-white.svg',
-        '/seed-images/interior-cabin.svg',
-        '/seed-images/engine-check.svg',
-      ],
-    },
-    {
-      title: '2021 Maruti Ertiga Tour M',
+      title: '2022 Maruti Ertiga Tour M',
       brand: 'Maruti Suzuki',
       model: 'Ertiga Tour M',
-      year: 2021,
-      price: 975000,
-      kmDriven: 71500,
+      year: 2022,
+      price: 995000,
+      kmDriven: 51500,
       fuelType: 'CNG',
       transmission: 'Manual',
       boardType: 'T_BOARD',
@@ -189,7 +155,7 @@ async function main() {
       insuranceValidTill: daysFromNow(210),
       insuranceType: 'Comprehensive',
       description:
-        '7-seater Ertiga Tour M Factory CNG T-Board MPV with dual AC vents, active state permit, and clean FC. High mileage for tourist & corporate operations.',
+        '7-seater Ertiga Tour M Factory CNG T-Board MPV with dual AC vents, active state permit, and clean FC. Ideal for corporate shuttle & highway cab operations.',
       featured: true,
       status: 'AVAILABLE',
       soldAt: null,
@@ -200,24 +166,24 @@ async function main() {
       ],
     },
     {
-      title: '2023 Hyundai Aura SX AMT',
+      title: '2022 Hyundai Aura SX CNG',
       brand: 'Hyundai',
-      model: 'Aura SX AMT',
-      year: 2023,
-      price: 710000,
-      kmDriven: 18400,
-      fuelType: 'Petrol',
-      transmission: 'Automatic',
-      boardType: 'OWN',
+      model: 'Aura SX CNG',
+      year: 2022,
+      price: 690000,
+      kmDriven: 43200,
+      fuelType: 'CNG',
+      transmission: 'Manual',
+      boardType: 'T_BOARD',
       owners: '1st',
       registrationNumber: 'TN 02 CH 5519',
-      fcValidTill: null,
-      permitValidTill: null,
+      fcValidTill: daysFromNow(340),
+      permitValidTill: daysFromNow(490),
       insuranceValidTill: daysFromNow(330),
       insuranceType: 'Zero Dep',
       description:
-        'Almost-new 2023 Hyundai Aura SX AMT automatic with 8-inch touchscreen, Apple CarPlay / Android Auto, push-button start, and rear camera.',
-      featured: false,
+        'Clean yellow-board Hyundai Aura S/SX factory CNG taxi variant with active TN permit, rear AC vents, speed governor certificate, and valid FC.',
+      featured: true,
       status: 'AVAILABLE',
       soldAt: null,
       photos: [
@@ -227,82 +193,109 @@ async function main() {
       ],
     },
     {
-      title: '2021 Hyundai Creta SX',
+      title: '2020 Hyundai Xcent Prime T+',
       brand: 'Hyundai',
-      model: 'Creta SX',
-      year: 2021,
-      price: 1285000,
-      kmDriven: 44600,
-      fuelType: 'Diesel',
-      transmission: 'Manual',
-      boardType: 'OWN',
-      owners: '1st',
-      registrationNumber: 'TN 09 DB 8041',
-      fcValidTill: null,
-      permitValidTill: null,
-      insuranceValidTill: daysFromNow(275),
-      insuranceType: 'Comprehensive',
-      description:
-        'Phantom Black Hyundai Creta SX 1.5 CRDi Diesel with panoramic sunroof, 10.25-inch infotainment, cruise control, and alloy wheels. Non-accidental certified.',
-      featured: true,
-      status: 'AVAILABLE',
-      soldAt: null,
-      photos: [
-        '/seed-images/creta-sx.svg',
-        '/seed-images/interior-cabin.svg',
-        '/seed-images/engine-check.svg',
-      ],
-    },
-    {
-      title: '2020 Honda City ZX',
-      brand: 'Honda',
-      model: 'City ZX',
+      model: 'Xcent Prime T+',
       year: 2020,
-      price: 1040000,
-      kmDriven: 41200,
-      fuelType: 'Petrol',
-      transmission: 'Automatic',
-      boardType: 'OWN',
+      price: 515000,
+      kmDriven: 68900,
+      fuelType: 'Diesel+CNG',
+      transmission: 'Manual',
+      boardType: 'T_BOARD',
       owners: '1st',
-      registrationNumber: 'TN 11 AY 1945',
-      fcValidTill: null,
-      permitValidTill: null,
+      registrationNumber: 'TN 05 CS 6194',
+      fcValidTill: daysFromNow(245),
+      permitValidTill: daysFromNow(380),
       insuranceValidTill: daysFromNow(195),
       insuranceType: 'Comprehensive',
       description:
-        'Top-trim Honda City ZX CVT automatic with LED headlamps, electric sunroof, 6 airbags, LaneWatch camera, and plush leatherette seats.',
+        'Hyundai Xcent Prime T+ commercial sedan with dual-fuel endorsement, renewed speed limiter, active TN state permit, and chilled AC.',
       featured: false,
       status: 'AVAILABLE',
       soldAt: null,
       photos: [
-        '/seed-images/city-zx.svg',
+        '/seed-images/xcent-prime.svg',
         '/seed-images/interior-cabin.svg',
         '/seed-images/engine-check.svg',
       ],
     },
     {
-      title: '2022 Maruti Swift VXi',
-      brand: 'Maruti Suzuki',
-      model: 'Swift VXi',
-      year: 2022,
-      price: 675000,
-      kmDriven: 21500,
-      fuelType: 'Petrol',
+      title: '2018 Tata Indigo eCS LX',
+      brand: 'Tata',
+      model: 'Indigo eCS LX',
+      year: 2018,
+      price: 365000,
+      kmDriven: 98500,
+      fuelType: 'Diesel',
       transmission: 'Manual',
-      boardType: 'OWN',
-      owners: '1st',
-      registrationNumber: 'TN 02 DL 4120',
-      fcValidTill: null,
-      permitValidTill: null,
-      insuranceValidTill: daysFromNow(310),
-      insuranceType: 'Zero Dep',
+      boardType: 'T_BOARD',
+      owners: '2nd',
+      registrationNumber: 'TN 02 AY 5412',
+      fcValidTill: daysFromNow(165),
+      permitValidTill: daysFromNow(290),
+      insuranceValidTill: daysFromNow(150),
+      insuranceType: 'Third Party',
       description:
-        'Solid Fire Red 2022 Swift VXi with low 21,500 km reading, OEM music system, dual airbags, ABS, and both original keys available.',
+        'Economical T-Board Tata Indigo eCS CR4 diesel cab with fresh Fitness Certificate, valid Tamil Nadu permit, new clutch assembly, and good tyres.',
       featured: false,
       status: 'AVAILABLE',
       soldAt: null,
       photos: [
-        '/seed-images/swift-vxi-red.svg',
+        '/seed-images/indigo-ecs.svg',
+        '/seed-images/interior-cabin.svg',
+        '/seed-images/engine-check.svg',
+      ],
+    },
+    {
+      title: '2018 Mahindra Xylo H4 ABS',
+      brand: 'Mahindra',
+      model: 'Xylo H4 ABS',
+      year: 2018,
+      price: 625000,
+      kmDriven: 104000,
+      fuelType: 'Diesel',
+      transmission: 'Manual',
+      boardType: 'T_BOARD',
+      owners: '1st',
+      registrationNumber: 'TN 09 CM 8832',
+      fcValidTill: daysFromNow(210),
+      permitValidTill: daysFromNow(355),
+      insuranceValidTill: daysFromNow(140),
+      insuranceType: 'Comprehensive',
+      description:
+        '8-seater commercial Mahindra Xylo H4 ABS mHawk diesel with active tourist permit, spacious luggage rack, and fresh FC for outstation trips.',
+      featured: false,
+      status: 'AVAILABLE',
+      soldAt: null,
+      photos: [
+        '/seed-images/xylo-h4.svg',
+        '/seed-images/interior-cabin.svg',
+        '/seed-images/engine-check.svg',
+      ],
+    },
+    {
+      title: '2017 Toyota Innova 2.5 G',
+      brand: 'Toyota',
+      model: 'Innova 2.5 G',
+      year: 2017,
+      price: 980000,
+      kmDriven: 118000,
+      fuelType: 'Diesel',
+      transmission: 'Manual',
+      boardType: 'T_BOARD',
+      owners: '1st',
+      registrationNumber: 'TN 11 BC 3109',
+      fcValidTill: daysFromNow(230),
+      permitValidTill: daysFromNow(405),
+      insuranceValidTill: daysFromNow(175),
+      insuranceType: 'Comprehensive',
+      description:
+        'Well-kept commercial Toyota Innova 2.5 G 7-seater with active TN T-Board permit, fresh FC, roof AC, and verified mechanical health.',
+      featured: false,
+      status: 'AVAILABLE',
+      soldAt: null,
+      photos: [
+        '/seed-images/innova-g.svg',
         '/seed-images/interior-cabin.svg',
         '/seed-images/engine-check.svg',
       ],
@@ -312,7 +305,7 @@ async function main() {
       brand: 'Toyota',
       model: 'Innova Crysta',
       year: 2019,
-      price: 1590000,
+      price: 1490000,
       kmDriven: 86900,
       fuelType: 'Diesel',
       transmission: 'Manual',
@@ -353,7 +346,7 @@ async function main() {
     createdCars.push(car);
   }
 
-  // 4. 5 Sample Enquiries (including a Sell Car request)
+  // 4. 5 Sample Enquiries (including a T-Board Sell Car request)
   await prisma.enquiry.create({
     data: {
       type: 'TEST_DRIVE',
@@ -371,8 +364,8 @@ async function main() {
       type: 'CALLBACK',
       name: 'Priya Venkatesh',
       phone: '+91 94440 88219',
-      carId: createdCars[6].id, // 2021 Hyundai Creta SX
-      message: 'Please call back with finance EMI options for 4 years.',
+      carId: createdCars[4].id, // 2022 Hyundai Aura SX CNG
+      message: 'Please call back with finance EMI options and permit transfer timeline.',
       status: 'NEW',
     },
   });
@@ -383,7 +376,7 @@ async function main() {
       name: 'Senthil Nathan',
       phone: '+91 97909 31045',
       carId: createdCars[1].id, // 2020 Toyota Innova Crysta GX
-      message: 'Visiting Retteri Junction showroom on Saturday with family.',
+      message: 'Visiting Kolathur showroom on Saturday to inspect this T-Board Crysta.',
       preferredDate: daysFromNow(3),
       status: 'CONTACTED',
     },
@@ -404,26 +397,28 @@ async function main() {
       type: 'SELL_CAR',
       name: 'Muthukumar R',
       phone: '+91 98842 19077',
-      message: 'Sell Request: 2020 Maruti Baleno Delta (TN 05 CB 9012) - Kolathur, ₹5,60,000',
+      message:
+        'Sell Request: 2020 Maruti Dzire Tour S (TN 05 CB 9012) - Kolathur, ₹4,85,000',
       status: 'NEW',
       sellRequest: {
         create: {
-          brandModel: 'Maruti Suzuki Baleno Delta',
+          brandModel: 'Maruti Suzuki Dzire Tour S',
           registrationYear: 2020,
-          boardType: 'OWN',
-          fuelType: 'Petrol',
-          kmDriven: 38000,
+          boardType: 'T_BOARD',
+          fuelType: 'CNG',
+          kmDriven: 68000,
           registrationNumber: 'TN 05 CB 9012',
           ownerName: 'Muthukumar R',
           mobile: '+91 98842 19077',
-          localityAndExpectedPrice: 'Kolathur (Poompuhar Nagar) — Expected ₹5,60,000',
+          localityAndExpectedPrice:
+            'Kolathur (Senthil Nagar) — Expected ₹4,85,000',
         },
       },
     },
   });
 
   console.log(
-    `Seeded manager (${manager.email}), showroom settings, ${createdCars.length} cars, and 5 enquiries.`
+    `Seeded manager (${manager.email}), showroom settings, ${createdCars.length} T-Board cars, and 5 enquiries.`
   );
 }
 

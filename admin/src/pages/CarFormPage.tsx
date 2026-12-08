@@ -57,11 +57,11 @@ const carFormSchema = z.object({
     .max(2000000),
   fuelType: z.enum(['Petrol', 'Diesel', 'CNG', 'Diesel+CNG', 'Electric']),
   transmission: z.enum(['Manual', 'Automatic']),
-  boardType: z.enum(['OWN', 'T_BOARD']),
+  boardType: z.literal('T_BOARD'),
   owners: z.enum(['1st', '2nd', '3rd']),
   registrationNumber: z.string().trim().min(4, 'Registration no. required').max(20),
-  fcValidTill: z.string().optional(),
-  permitValidTill: z.string().optional(),
+  fcValidTill: z.string().trim().min(1, 'FC validity date is required'),
+  permitValidTill: z.string().trim().min(1, 'Permit validity date is required'),
   insuranceValidTill: z.string().optional(),
   insuranceType: z.string().trim().max(60).optional(),
   description: z.string().trim().max(3000),
@@ -115,9 +115,9 @@ export const CarFormPage: React.FC = () => {
       year: new Date().getFullYear() - 2,
       price: 585000,
       kmDriven: 40000,
-      fuelType: 'Petrol',
+      fuelType: 'CNG',
       transmission: 'Manual',
-      boardType: 'OWN',
+      boardType: 'T_BOARD',
       owners: '1st',
       registrationNumber: '',
       fcValidTill: '',
@@ -141,7 +141,7 @@ export const CarFormPage: React.FC = () => {
       kmDriven: existingCar.kmDriven,
       fuelType: existingCar.fuelType,
       transmission: existingCar.transmission,
-      boardType: existingCar.boardType,
+      boardType: 'T_BOARD',
       owners: existingCar.owners,
       registrationNumber: existingCar.registrationNumber,
       fcValidTill: toDateInputValue(existingCar.fcValidTill),
@@ -279,11 +279,11 @@ export const CarFormPage: React.FC = () => {
       kmDriven: values.kmDriven,
       fuelType: values.fuelType,
       transmission: values.transmission,
-      boardType: values.boardType,
+      boardType: 'T_BOARD' as const,
       owners: values.owners,
       registrationNumber: values.registrationNumber.toUpperCase(),
-      fcValidTill: values.boardType === 'T_BOARD' ? values.fcValidTill || null : null,
-      permitValidTill: values.boardType === 'T_BOARD' ? values.permitValidTill || null : null,
+      fcValidTill: values.fcValidTill,
+      permitValidTill: values.permitValidTill,
       insuranceValidTill: values.insuranceValidTill || null,
       insuranceType: values.insuranceType || null,
       description: values.description || '',
@@ -480,31 +480,32 @@ export const CarFormPage: React.FC = () => {
                   error={errors.transmission?.message}
                   {...register('transmission')}
                 />
-                <Select
-                  label="Board Type"
-                  options={[
-                    { label: 'Own Board', value: 'OWN' },
-                    { label: 'T-Board', value: 'T_BOARD' },
-                  ]}
-                  error={errors.boardType?.message}
-                  {...register('boardType')}
-                />
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-on-surface">
+                    Board Type
+                  </span>
+                  <div className="h-11 rounded-input border border-outline-variant bg-surface-container px-3 flex items-center text-sm font-semibold text-on-surface">
+                    T-Board (Fixed)
+                  </div>
+                </div>
               </div>
 
-              {watched.boardType === 'T_BOARD' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    label="FC Valid Till (T-Board)"
-                    type="date"
-                    {...register('fcValidTill')}
-                  />
-                  <Input
-                    label="Permit Valid Till (T-Board)"
-                    type="date"
-                    {...register('permitValidTill')}
-                  />
-                </div>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="FC Valid Till *"
+                  type="date"
+                  required
+                  error={errors.fcValidTill?.message}
+                  {...register('fcValidTill')}
+                />
+                <Input
+                  label="Permit Valid Till *"
+                  type="date"
+                  required
+                  error={errors.permitValidTill?.message}
+                  {...register('permitValidTill')}
+                />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
@@ -690,13 +691,7 @@ export const CarFormPage: React.FC = () => {
                     {previewIsSold ? (
                       <Badge variant="sold">Sold</Badge>
                     ) : (
-                      <Badge
-                        variant={
-                          watched.boardType === 'T_BOARD' ? 't-board' : 'own-board'
-                        }
-                      >
-                        {watched.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'}
-                      </Badge>
+                      <Badge variant="t-board">T-Board</Badge>
                     )}
                   </div>
                   {!previewIsSold && watched.featured && (

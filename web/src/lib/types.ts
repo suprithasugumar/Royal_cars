@@ -1,6 +1,6 @@
 export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Diesel+CNG' | 'Electric';
 export type Transmission = 'Manual' | 'Automatic';
-export type BoardType = 'OWN' | 'T_BOARD';
+export type BoardType = 'T_BOARD';
 export type OwnersOption = '1st' | '2nd' | '3rd';
 export type CarStatus = 'AVAILABLE' | 'SOLD';
 export type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'km_asc' | 'year_desc';
@@ -46,12 +46,12 @@ export interface BrandItem {
 
 export interface ShowroomSettings {
   dealershipName: string;
+  contactPerson: string;
   phone: string;
   address: string;
   whatsappNumber: string;
   openingHours: string;
-  mapLat: number;
-  mapLng: number;
+  mapUrl: string;
   autoHideSoldDays: number | null;
 }
 

@@ -9,7 +9,7 @@ export const FUEL_TYPES = [
 ] as const;
 
 export const TRANSMISSIONS = ['Manual', 'Automatic'] as const;
-export const BOARD_TYPES = ['OWN', 'T_BOARD'] as const;
+export const BOARD_TYPES = ['T_BOARD'] as const;
 export const OWNERS_OPTIONS = ['1st', '2nd', '3rd'] as const;
 export const CAR_STATUSES = ['AVAILABLE', 'SOLD'] as const;
 export const ENQUIRY_TYPES = [
@@ -88,7 +88,7 @@ export const createSellRequestSchema = z.object({
     .int()
     .min(1995, 'Year must be 1995 or newer')
     .max(new Date().getFullYear() + 1),
-  boardType: z.enum(BOARD_TYPES),
+  boardType: z.enum(BOARD_TYPES).optional().default('T_BOARD'),
   fuelType: z.enum(FUEL_TYPES),
   kmDriven: z.coerce.number().int().min(0).max(2000000),
   registrationNumber: z
@@ -124,7 +124,7 @@ export const createCarSchema = z.object({
   kmDriven: z.coerce.number().int().min(0).max(2000000),
   fuelType: z.enum(FUEL_TYPES),
   transmission: z.enum(TRANSMISSIONS),
-  boardType: z.enum(BOARD_TYPES),
+  boardType: z.enum(BOARD_TYPES).optional().default('T_BOARD'),
   owners: z.enum(OWNERS_OPTIONS),
   registrationNumber: z.string().trim().min(4).max(20),
   fcValidTill: optionalNullableDate,
@@ -171,6 +171,7 @@ export const updateEnquiryStatusSchema = z.object({
 
 export const updateSettingsSchema = z.object({
   dealershipName: z.string().trim().min(2).max(120),
+  contactPerson: z.string().trim().min(2).max(100),
   phone: phoneSchema,
   address: z.string().trim().min(5).max(300),
   whatsappNumber: z
@@ -180,8 +181,7 @@ export const updateSettingsSchema = z.object({
     .max(20)
     .regex(/^[+\d\s()-]{8,20}$/, 'Enter a valid WhatsApp number'),
   openingHours: z.string().trim().min(3).max(120),
-  mapLat: z.coerce.number().min(-90).max(90),
-  mapLng: z.coerce.number().min(-180).max(180),
+  mapUrl: z.string().trim().url('Enter a valid Google Maps URL').max(500),
   newEnquiryAlerts: z.boolean(),
   autoHideSoldDays: z.coerce.number().int().min(0).max(3650).nullable(),
 });

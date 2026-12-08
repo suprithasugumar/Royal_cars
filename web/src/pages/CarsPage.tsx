@@ -15,7 +15,7 @@ import { CarCardSkeleton } from '../components/Skeletons';
 import { fetchBrands, fetchCars } from '../lib/api';
 import { formatFuelLabel } from '../lib/formatters';
 import { useDocumentMeta } from '../lib/seo';
-import type { BoardType, FuelType, SortOption } from '../lib/types';
+import type { FuelType, SortOption } from '../lib/types';
 
 const PAGE_LIMIT = 6;
 const SLIDER_MIN = 300000;
@@ -35,12 +35,6 @@ const FUEL_OPTIONS: { label: string; value: '' | FuelType }[] = [
   { label: 'CNG', value: 'CNG' },
   { label: 'Diesel + CNG', value: 'Diesel+CNG' },
   { label: 'Electric', value: 'Electric' },
-];
-
-const BOARD_OPTIONS: { label: string; value: '' | BoardType }[] = [
-  { label: 'All Board Types', value: '' },
-  { label: 'Own Board (White Plate)', value: 'OWN' },
-  { label: 'T-Board (Yellow Plate)', value: 'T_BOARD' },
 ];
 
 const SORT_OPTIONS: { label: string; value: SortOption }[] = [
@@ -82,7 +76,6 @@ export const CarsPage: React.FC = () => {
   const budgetMin = budgetMinParam ? Number(budgetMinParam) : undefined;
   const budgetMax = budgetMaxParam ? Number(budgetMaxParam) : undefined;
   const fuel = (searchParams.get('fuel') as FuelType | null) ?? '';
-  const boardType = (searchParams.get('boardType') as BoardType | null) ?? '';
   const search = searchParams.get('search') ?? '';
   const sort = (searchParams.get('sort') as SortOption | null) ?? 'newest';
 
@@ -97,14 +90,12 @@ export const CarsPage: React.FC = () => {
     getBudgetKey(budgetMin, budgetMax)
   );
   const [draftFuel, setDraftFuel] = React.useState<string>(fuel);
-  const [draftBoard, setDraftBoard] = React.useState<string>(boardType);
   const [draftSort, setDraftSort] = React.useState<SortOption>(sort);
 
   const openFilterSheet = () => {
     setDraftBrand(brand);
     setDraftBudget(getBudgetKey(budgetMin, budgetMax));
     setDraftFuel(fuel);
-    setDraftBoard(boardType);
     setDraftSort(sort);
     setSheetOpen(true);
   };
@@ -130,7 +121,6 @@ export const CarsPage: React.FC = () => {
         budgetMin,
         budgetMax,
         fuel,
-        boardType,
         search,
         sort,
       },
@@ -142,7 +132,6 @@ export const CarsPage: React.FC = () => {
         budgetMin,
         budgetMax,
         fuel: (fuel || undefined) as FuelType | undefined,
-        boardType: (boardType || undefined) as BoardType | undefined,
         search: search || undefined,
         sort,
         page: pageParam,
@@ -161,15 +150,15 @@ export const CarsPage: React.FC = () => {
   const totalCount = data?.pages[0]?.pagination.total ?? 0;
 
   useDocumentMeta({
-    title: 'Car Stock | Royal Cars Kolathur, Chennai',
+    title: 'T-Board Car Stock | Royal Cars Kolathur, Chennai',
     description:
-      'Browse verified T-Board cabs and Own Board used cars in Kolathur, Chennai. Filter by brand, budget, fuel type, and board type.',
+      'Browse verified T-Board yellow-plate commercial cars in Kolathur, Chennai. Filter by brand, budget, and fuel type.',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'Royal Cars Verified Used Car Stock',
+      name: 'Royal Cars Verified T-Board Stock',
       description:
-        'Browse verified T-Board cabs and Own Board used cars in Kolathur, Chennai.',
+        'Browse verified T-Board yellow-plate commercial cars in Kolathur, Chennai.',
     },
   });
 
@@ -177,7 +166,6 @@ export const CarsPage: React.FC = () => {
     (brand ? 1 : 0) +
     (budgetMin !== undefined || budgetMax !== undefined ? 1 : 0) +
     (fuel ? 1 : 0) +
-    (boardType ? 1 : 0) +
     (sort !== 'newest' ? 1 : 0);
 
   const updateParam = (updates: Record<string, string | null>) => {
@@ -205,7 +193,6 @@ export const CarsPage: React.FC = () => {
       next.set('budgetMin', '1000000');
     }
     if (draftFuel) next.set('fuel', draftFuel);
-    if (draftBoard) next.set('boardType', draftBoard);
     if (search) next.set('search', search);
     if (draftSort && draftSort !== 'newest') next.set('sort', draftSort);
     setSearchParams(next);
@@ -378,15 +365,6 @@ export const CarsPage: React.FC = () => {
             />
 
             <Select
-              label="Board Type"
-              value={boardType}
-              onChange={(e) =>
-                updateParam({ boardType: e.target.value || null })
-              }
-              options={BOARD_OPTIONS}
-            />
-
-            <Select
               label="Sort By"
               value={sort}
               onChange={(e) =>
@@ -424,7 +402,6 @@ export const CarsPage: React.FC = () => {
           {(brand ||
             budgetLabel ||
             fuel ||
-            boardType ||
             search ||
             sort !== 'newest') && (
             <div className="flex flex-wrap items-center gap-2">
@@ -444,12 +421,6 @@ export const CarsPage: React.FC = () => {
                 <FilterChip
                   label={formatFuelLabel(fuel)}
                   onRemove={() => clearParam(['fuel'])}
-                />
-              )}
-              {boardType && (
-                <FilterChip
-                  label={boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'}
-                  onRemove={() => clearParam(['boardType'])}
                 />
               )}
               {search && (
@@ -572,13 +543,6 @@ export const CarsPage: React.FC = () => {
             value={draftFuel}
             onChange={(e) => setDraftFuel(e.target.value)}
             options={FUEL_OPTIONS}
-          />
-
-          <Select
-            label="Board Type"
-            value={draftBoard}
-            onChange={(e) => setDraftBoard(e.target.value)}
-            options={BOARD_OPTIONS}
           />
 
           <Select

@@ -12,7 +12,7 @@ import {
   Star,
   Wrench,
 } from 'lucide-react';
-import { Button, Card, Select } from '@royal-cars/ui';
+import { BUSINESS_INFO, Button, Card, Select } from '@royal-cars/ui';
 import { CarCard } from '../components/CarCard';
 import { useShowroom } from '../components/ShowroomContext';
 import { BrandGridSkeleton, CarCardSkeleton } from '../components/Skeletons';
@@ -71,9 +71,9 @@ const TESTIMONIALS = [
   },
   {
     name: 'Deepa Sundaram',
-    location: 'Anna Nagar, Chennai · 2020 Honda City ZX',
+    location: 'Kolathur, Chennai · 2022 Hyundai Aura SX CNG',
     quote:
-      'Very polite team near Retteri Junction. They arranged our test drive and completed RC transfer smoothly within the promised week.',
+      'Very polite team in Senthil Nagar. They verified all FC & permit papers upfront and completed T-Board RC transfer smoothly within days.',
   },
   {
     name: 'Prakash Rajendran',
@@ -108,29 +108,29 @@ export const HomePage: React.FC = () => {
       '@context': 'https://schema.org',
       '@type': 'AutoDealer',
       name: settings.dealershipName,
-      telephone: settings.phone,
+      telephone: `+91${settings.phone.replace(/[^\d]/g, '').slice(-10)}`,
+      hasMap: settings.mapUrl,
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'No. 42, Paper Mills Road, Near Retteri Junction, Kolathur',
-        addressLocality: 'Chennai',
-        addressRegion: 'Tamil Nadu',
-        postalCode: '600099',
-        addressCountry: 'IN',
+        streetAddress: BUSINESS_INFO.streetAddress,
+        addressLocality: BUSINESS_INFO.addressLocality,
+        addressRegion: BUSINESS_INFO.addressRegion,
+        postalCode: BUSINESS_INFO.postalCode,
+        addressCountry: BUSINESS_INFO.addressCountry,
       },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: settings.mapLat,
-        longitude: settings.mapLng,
+      openingHours: settings.openingHours,
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: BUSINESS_INFO.ratingValue,
+        reviewCount: BUSINESS_INFO.ratingCount,
       },
-      openingHours: 'Mo-Su 09:30-20:30',
     }),
     [settings]
   );
 
   useDocumentMeta({
-    title: 'Royal Cars | Quality T-Board & Used Cars in Kolathur, Chennai',
-    description:
-      'Browse verified T-Board cabs and single-owner family cars at Royal Cars, Paper Mills Road, Kolathur, Chennai. Transparent prices, FC & permit ready.',
+    title: `${settings.dealershipName} | ${BUSINESS_INFO.tagline}`,
+    description: `Browse verified T-Board yellow-plate commercial cars at ${settings.dealershipName}, ${settings.address}. Active FC & permit ready.`,
     jsonLd: autoDealerJsonLd,
   });
 
@@ -153,7 +153,7 @@ export const HomePage: React.FC = () => {
 
   const featuredCars = featuredRes?.data ?? [];
   const heroCarImage = resolveAssetUrl(
-    featuredCars[0]?.photos?.[0]?.url || '/seed-images/innova-crysta-gx.svg'
+    featuredCars[0]?.photos?.[0]?.url || '/seed-images/dzire-tour-s.svg'
   );
 
   const brandSelectOptions = [
@@ -173,17 +173,17 @@ export const HomePage: React.FC = () => {
             {/* Left Copy & CTAs */}
             <div className="md:col-span-7 xl:col-span-6 flex flex-col items-start">
               <span className="inline-flex items-center rounded-pill bg-[#FFC83F] px-3.5 py-1 text-xs font-bold text-[#261A00] tracking-tight mb-4">
-                Kolathur&apos;s #1 T-Board &amp; Used Car Hub
+                {BUSINESS_INFO.tagline}
               </span>
 
               <h1 className="font-display text-hero-fluid font-extrabold text-white">
-                Quality T-Board &amp; Family Cars You Can Drive Home Today
+                Quality T-Board Cars You Can Put on the Road Today
               </h1>
 
               <p className="mt-3 text-body-fluid text-white/80 max-w-xl">
-                Handpicked yellow-board cabs with active FC &amp; permit and
-                single-owner family cars at transparent prices near Retteri
-                Junction, Kolathur.
+                Handpicked yellow-board T-Board sedans and MUVs with active FC
+                &amp; permit at transparent prices in {BUSINESS_INFO.streetAddress},{' '}
+                {BUSINESS_INFO.addressLocality}.
               </p>
 
               <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -272,10 +272,10 @@ export const HomePage: React.FC = () => {
                       120-Point Inspected
                     </span>
                     <p className="font-display text-lg font-extrabold text-white">
-                      Paper Mills Road, Retteri Junction
+                      {BUSINESS_INFO.streetAddress}, {BUSINESS_INFO.addressLocality}
                     </p>
                     <p className="text-xs text-white/80">
-                      Open all 7 days · Same-day RC &amp; Finance
+                      {settings.openingHours} · Same-day RC &amp; Finance
                     </p>
                   </div>
                 </div>
@@ -331,12 +331,17 @@ export const HomePage: React.FC = () => {
       {/* Featured Cars in Kolathur */}
       <section className="rc-container flex flex-col gap-4" aria-labelledby="featured-heading">
         <div className="flex items-center justify-between gap-2">
-          <h2
-            id="featured-heading"
-            className="font-display text-section-fluid font-extrabold text-on-surface"
-          >
-            Featured Cars in Kolathur
-          </h2>
+          <div>
+            <h2
+              id="featured-heading"
+              className="font-display text-section-fluid font-extrabold text-on-surface"
+            >
+              Featured T-Board Cars in Kolathur
+            </h2>
+            <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
+              FC &amp; permit ready yellow-board vehicles inspected for immediate fleet deployment.
+            </p>
+          </div>
           <Link
             to="/cars"
             className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-semibold text-primary hover:underline min-h-[44px] px-1 shrink-0"
@@ -493,11 +498,11 @@ export const HomePage: React.FC = () => {
               Instant Kolathur Valuation
             </span>
             <h2 className="font-display text-section-fluid font-extrabold leading-snug">
-              Want to Sell Your Car or T-Board Cab?
+              Want to Sell Your T-Board Car?
             </h2>
             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-              Get a fair market quote in 30 minutes with same-day payment and
-              hassle-free RTO transfer across Chennai.
+              We purchase T-Board yellow-plate cars across Chennai with 30-minute
+              evaluation, instant payout, and complete RTO permit transfer.
             </p>
           </div>
           <Link to="/sell" className="w-full md:w-auto shrink-0">

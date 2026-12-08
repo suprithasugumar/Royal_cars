@@ -10,7 +10,16 @@ import {
   Search,
   Settings as SettingsIcon,
 } from 'lucide-react';
-import { BottomNav, Button, cn, type BottomNavItem } from '@royal-cars/ui';
+import { BUSINESS_INFO, BottomNav, Button, ThemeToggle, cn, type BottomNavItem } from '@royal-cars/ui';
+
+function getStaffInitials(name?: string | null): string {
+  if (!name) return BUSINESS_INFO.managerInitials;
+  const parts = name.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('') || BUSINESS_INFO.managerInitials;
+}
 import { fetchAdminStats } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -234,13 +243,21 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
 
         {/* User Profile & Sign Out */}
         <div className="pt-4 border-t border-outline-variant flex flex-col gap-3">
-          <div className="px-1">
-            <p className="font-display text-sm font-bold text-on-surface truncate">
-              {staff?.name ?? 'Staff'}
-            </p>
-            <p className="text-[11px] text-on-surface-variant truncate">
-              {staff?.email}
-            </p>
+          <div className="px-1 flex items-center gap-2.5">
+            <span
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill bg-own-board-bg text-primary font-display text-xs font-extrabold"
+              aria-hidden="true"
+            >
+              {getStaffInitials(staff?.name)}
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-on-surface truncate">
+                {staff?.name ?? BUSINESS_INFO.contactPerson}
+              </p>
+              <p className="text-[11px] text-on-surface-variant truncate">
+                {staff?.email}
+              </p>
+            </div>
           </div>
           <Button
             variant="danger-soft"
@@ -295,6 +312,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
             </form>
 
             <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggle />
               <Link to="/cars/new" title="Add New Car (Shortcut: N)">
                 <Button
                   variant="gold"

@@ -3,7 +3,17 @@
     {
       "name": "Header Call Now tel: link",
       "pass": true,
-      "details": "tel:+919840072190"
+      "details": "tel:+919962829559"
+    },
+    {
+      "name": "No Own Board wording on Home",
+      "pass": true,
+      "details": ""
+    },
+    {
+      "name": "Default light theme & rc-theme toggle persistence",
+      "pass": true,
+      "details": ""
     },
     {
       "name": "Mobile hamburger drawer opens",
@@ -28,15 +38,15 @@
     {
       "name": "Footer Kolathur map link",
       "pass": true,
-      "details": "https://www.google.com/maps/search/?api=1&query=13.1246,80.2095"
+      "details": "https://maps.app.goo.gl/wtjFFQJAoXJ7vwGF6"
     },
     {
       "name": "Home search carries over to /cars",
       "pass": true,
-      "details": "Showing 3 verified vehicles"
+      "details": "Showing 4 verified vehicles"
     },
     {
-      "name": "Car Stock sold badge & struck-through price",
+      "name": "Car Stock sold badge, T-Board only, no board filter",
       "pass": true,
       "details": ""
     },
@@ -51,9 +61,9 @@
       "details": ""
     },
     {
-      "name": "Car Detail specs, EMI hint, and WhatsApp car name",
+      "name": "Car Detail specs (FC/Permit), EMI hint, and WhatsApp car name",
       "pass": true,
-      "details": "https://wa.me/919840072190?text=Hi%20Royal%20Cars%20Kolathur%2C%20I'm%20interested%20in%20the%202021%20Hyundai%20Creta%20SX%20(TN%2009%20DB%208041%2C%20%E2%82%B912%2C85%2C000).%20Please%20share%20more%20details."
+      "details": "https://wa.me/919962829559?text=Hi%20Royal%20Cars%20Kolathur%2C%20I'm%20interested%20in%20the%202022%20Hyundai%20Aura%20SX%20CNG%20(TN%2002%20CH%205519%2C%20%E2%82%B96%2C90%2C000).%20Please%20share%20more%20details."
     },
     {
       "name": "Car Detail test drive booking submits",
@@ -76,12 +86,12 @@
       "details": ""
     },
     {
-      "name": "Sell Your Car submits and shows confirmation",
+      "name": "Sell Your Car submits (T-Board only, no select)",
       "pass": true,
       "details": ""
     },
     {
-      "name": "Contact map link & callback enquiry",
+      "name": "Contact Balaji N, map link & callback enquiry",
       "pass": true,
       "details": ""
     },
@@ -120,10 +130,10 @@
     {
       "name": "Cars debounced search filters rows",
       "pass": true,
-      "details": "rows=2"
+      "details": "rows=3"
     },
     {
-      "name": "FC/Permit fields appear only for T-Board",
+      "name": "Add Car removes board select & requires FC/Permit",
       "pass": true,
       "details": ""
     },
@@ -232,7 +242,7 @@
       {
         "app": "web",
         "scheme": "light",
-        "route": "/cars/cmxerjmc7000prc64q9hfcn31",
+        "route": "/cars/cmxet4z43000hrc2kfb5pvww5",
         "violations": []
       },
       {
@@ -262,7 +272,7 @@
       {
         "app": "admin",
         "scheme": "light",
-        "route": "/cars/cmxerjmc7000prc64q9hfcn31/edit",
+        "route": "/cars/cmxet4z43000hrc2kfb5pvww5/edit",
         "violations": []
       },
       {
@@ -292,7 +302,7 @@
       {
         "app": "web",
         "scheme": "dark",
-        "route": "/cars/cmxerjmc7000prc64q9hfcn31",
+        "route": "/cars/cmxet4z43000hrc2kfb5pvww5",
         "violations": []
       },
       {
@@ -322,7 +332,7 @@
       {
         "app": "admin",
         "scheme": "dark",
-        "route": "/cars/cmxerjmc7000prc64q9hfcn31/edit",
+        "route": "/cars/cmxet4z43000hrc2kfb5pvww5/edit",
         "violations": []
       },
       {

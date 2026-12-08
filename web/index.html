@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#002046" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('rc-theme');
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.classList.toggle('light', !dark);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#10121B' : '#002046');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,9 +37,9 @@
     </noscript>
     <meta
       name="description"
-      content="Royal Cars — Quality T-Board cabs and single-owner family used cars in Kolathur, Chennai."
+      content="Royal Cars — Kolathur's T-Board Car Specialists. Quality yellow-board commercial cars ready with active FC & permit in Kolathur, Chennai."
     />
-    <title>Royal Cars — Kolathur, Chennai</title>
+    <title>Royal Cars — Kolathur&apos;s T-Board Car Specialists</title>
   </head>
   <body>
     <div id="root"></div>

@@ -23,7 +23,7 @@ model Car {
   kmDriven           Int
   fuelType           String     // Petrol | Diesel | CNG | Diesel+CNG | Electric
   transmission       String     // Manual | Automatic
-  boardType          String     // OWN | T_BOARD
+  boardType          String     @default("T_BOARD") // T_BOARD
   owners             String     // 1st | 2nd | 3rd
   registrationNumber String
   fcValidTill        DateTime?
@@ -80,7 +80,7 @@ model SellRequest {
   enquiryId                String   @unique
   brandModel               String
   registrationYear         Int
-  boardType                String   // OWN | T_BOARD
+  boardType                String   @default("T_BOARD") // T_BOARD
   fuelType                 String   // Petrol | Diesel | CNG | Diesel+CNG | Electric
   kmDriven                 Int
   registrationNumber       String
@@ -106,12 +106,12 @@ model Staff {
 model ShowroomSettings {
   id               Int      @id @default(1)
   dealershipName   String
+  contactPerson    String   @default("Balaji N")
   phone            String
   address          String
   whatsappNumber   String
   openingHours     String
-  mapLat           Float
-  mapLng           Float
+  mapUrl           String   @default("https://maps.app.goo.gl/wtjFFQJAoXJ7vwGF6")
   newEnquiryAlerts Boolean  @default(true)
   autoHideSoldDays Int?
   updatedAt        DateTime @updatedAt

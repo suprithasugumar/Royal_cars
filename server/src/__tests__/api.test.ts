@@ -76,6 +76,7 @@ test('Public GET /api/cars covers every filter, sort, pagination, and SQL-inject
   const allCars = allRes.body.data as CarDto[];
   assert.equal(allCars.length, 10);
   assert.equal(allRes.body.pagination.total, 10);
+  assert.ok(allCars.every((c) => c.boardType === 'T_BOARD'));
 
   const dzire = allCars.find((c) => c.model === 'Dzire Tour S');
   assert.ok(dzire);
@@ -84,7 +85,7 @@ test('Public GET /api/cars covers every filter, sort, pagination, and SQL-inject
 
   // brand, fuel, featured, search
   const marutiRes = await request(app).get('/api/cars?brand=Maruti').expect(200);
-  assert.ok((marutiRes.body.data as CarDto[]).length >= 3);
+  assert.ok((marutiRes.body.data as CarDto[]).length >= 2);
 
   const cngRes = await request(app).get('/api/cars?fuel=CNG').expect(200);
   assert.ok((cngRes.body.data as CarDto[]).every((c) => c.fuelType === 'CNG'));
@@ -114,6 +115,9 @@ test('Public GET /api/cars covers every filter, sort, pagination, and SQL-inject
       (c) => c.boardType === 'T_BOARD' && c.status === 'AVAILABLE'
     )
   );
+
+  // Reject non-T_BOARD filter on public API
+  await request(app).get('/api/cars?boardType=OWN').expect(400);
 
   const budgetRes = await request(app)
     .get('/api/cars?budgetMin=600000&budgetMax=800000')
@@ -160,7 +164,10 @@ test('GET /api/brands and GET /api/settings/public return expected showroom meta
 
   const settingsRes = await request(app).get('/api/settings/public').expect(200);
   assert.equal(settingsRes.body.data.dealershipName, 'Royal Cars');
-  assert.match(settingsRes.body.data.address, /Kolathur, Chennai/);
+  assert.equal(settingsRes.body.data.contactPerson, 'Balaji N');
+  assert.equal(settingsRes.body.data.phone, '+91 99628 29559');
+  assert.equal(settingsRes.body.data.mapUrl, 'https://maps.app.goo.gl/wtjFFQJAoXJ7vwGF6');
+  assert.match(settingsRes.body.data.address, /Senthil Nagar, Kolathur, Chennai/);
 });
 
 test('POST /api/enquiries and POST /api/sell-requests enforce Indian mobile validation', async () => {
@@ -180,7 +187,7 @@ test('POST /api/enquiries and POST /api/sell-requests enforce Indian mobile vali
     .send({
       type: 'TEST_DRIVE',
       name: 'Test User',
-      phone: '9840012345',
+      phone: '9962829559',
       carId: 'missing-car-id',
     })
     .expect(404);
@@ -190,14 +197,15 @@ test('POST /api/enquiries and POST /api/sell-requests enforce Indian mobile vali
     .send({
       type: 'CALLBACK',
       name: 'Vigneshwaran K',
-      phone: '+91 98405 11223',
+      phone: '+91 99628 11223',
       message: 'Call after 5 PM',
     })
     .expect(201);
   createdEnquiryIds.push(enqRes.body.data.id);
   assert.equal(enqRes.body.data.status, 'NEW');
 
-  const sellRes = await request(app)
+  // Reject OWN board sell requests
+  await request(app)
     .post('/api/sell-requests')
     .send({
       brandModel: 'Maruti WagonR VXi',
@@ -207,12 +215,28 @@ test('POST /api/enquiries and POST /api/sell-requests enforce Indian mobile vali
       kmDriven: 32000,
       registrationNumber: 'tn 05 aa 1234',
       ownerName: 'Dinesh Babu',
-      mobile: '9840912345',
-      localityAndExpectedPrice: 'Retteri, ₹4,80,000',
+      mobile: '9962812345',
+      localityAndExpectedPrice: 'Kolathur, ₹4,80,000',
+    })
+    .expect(400);
+
+  const sellRes = await request(app)
+    .post('/api/sell-requests')
+    .send({
+      brandModel: 'Maruti Dzire Tour S',
+      registrationYear: 2021,
+      boardType: 'T_BOARD',
+      fuelType: 'CNG',
+      kmDriven: 52000,
+      registrationNumber: 'tn 05 aa 1234',
+      ownerName: 'Dinesh Babu',
+      mobile: '9962812345',
+      localityAndExpectedPrice: 'Senthil Nagar, ₹4,80,000',
     })
     .expect(201);
   createdEnquiryIds.push(sellRes.body.data.enquiry.id);
   assert.equal(sellRes.body.data.sellRequest.registrationNumber, 'TN 05 AA 1234');
+  assert.equal(sellRes.body.data.sellRequest.boardType, 'T_BOARD');
   assert.equal(sellRes.body.data.enquiry.type, 'SELL_CAR');
 });
 
@@ -223,15 +247,16 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
   // Wrong password rejected
   await agent
     .post('/api/auth/login')
-    .send({ email: 'rajesh@royalcars.in', password: 'WrongPassword!' })
+    .send({ email: 'balaji@royalcars.in', password: 'WrongPassword!' })
     .expect(401);
 
   // Valid login sets httpOnly cookie & does not leak passwordHash
   const loginRes = await agent
     .post('/api/auth/login')
-    .send({ email: 'rajesh@royalcars.in', password: 'ChangeMe123!', rememberMe: true })
+    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!', rememberMe: true })
     .expect(200);
-  assert.equal(loginRes.body.staff.email, 'rajesh@royalcars.in');
+  assert.equal(loginRes.body.staff.email, 'balaji@royalcars.in');
+  assert.equal(loginRes.body.staff.name, 'Balaji N');
   assert.equal(loginRes.body.staff.passwordHash, undefined);
   const setCookie = loginRes.headers['set-cookie'];
   assert.ok(setCookie && setCookie.some((c: string) => c.includes('HttpOnly') && c.includes('Max-Age')));
@@ -240,7 +265,7 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
   const sessionAgent = request.agent(app);
   const sessionLoginRes = await sessionAgent
     .post('/api/auth/login')
-    .send({ email: 'rajesh@royalcars.in', password: 'ChangeMe123!', rememberMe: false })
+    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!', rememberMe: false })
     .expect(200);
   const sessionCookie = sessionLoginRes.headers['set-cookie'];
   assert.ok(sessionCookie && sessionCookie.some((c: string) => c.includes('HttpOnly') && !c.includes('Max-Age')));
@@ -261,31 +286,49 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
     .send({
       title: '2022 Hyundai i20 Sportz',
       brand: 'Hyundai',
-      model: 'i20 Sportz',
+      model: 'Aura CNG',
       year: 2022,
       price: 785000.75,
       kmDriven: 24500,
-      fuelType: 'Petrol',
+      fuelType: 'CNG',
       transmission: 'Manual',
-      boardType: 'OWN',
+      boardType: 'T_BOARD',
       owners: '1st',
       registrationNumber: 'TN 05 EN 9988',
     })
     .expect(400);
 
-  // Create car with integer price
-  const createRes = await agent
+  // Reject OWN board on admin create
+  await agent
     .post('/api/admin/cars')
     .send({
-      title: '2022 Hyundai i20 Sportz',
+      title: '2022 Hyundai Aura SX',
       brand: 'Hyundai',
-      model: 'i20 Sportz',
+      model: 'Aura SX',
       year: 2022,
       price: 785000,
       kmDriven: 24500,
-      fuelType: 'Petrol',
+      fuelType: 'CNG',
       transmission: 'Manual',
       boardType: 'OWN',
+      owners: '1st',
+      registrationNumber: 'TN 05 EN 9987',
+    })
+    .expect(400);
+
+  // Create car with integer price (T-Board)
+  const createRes = await agent
+    .post('/api/admin/cars')
+    .send({
+      title: '2022 Hyundai Aura CNG',
+      brand: 'Hyundai',
+      model: 'Aura CNG',
+      year: 2022,
+      price: 785000,
+      kmDriven: 24500,
+      fuelType: 'CNG',
+      transmission: 'Manual',
+      boardType: 'T_BOARD',
       owners: '1st',
       registrationNumber: 'TN 05 EN 9988',
       description: 'Test vehicle',
@@ -294,6 +337,7 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
     })
     .expect(201);
   createdCarId = createRes.body.data.id;
+  assert.equal(createRes.body.data.boardType, 'T_BOARD');
   assert.equal(createRes.body.data.formattedPrice, '₹7,85,000');
 
   // Reject non-image upload
@@ -403,7 +447,7 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
     data: {
       name: 'QA Staff',
       email: staffEmail,
-      phone: '+91 98400 11111',
+      phone: '+91 99628 11111',
       passwordHash: await bcrypt.hash('StaffPass123!', 10),
       role: 'STAFF',
     },
@@ -466,7 +510,7 @@ test('11th rapid public POST is rate-limited (429)', async () => {
       .send({
         type: 'CALLBACK',
         name: `Rate Limit Test ${i}`,
-        phone: '+91 98400 72190',
+        phone: '+91 99628 29559',
       })
       .expect(201);
     tempIds.push(res.body.data.id);
@@ -478,7 +522,7 @@ test('11th rapid public POST is rate-limited (429)', async () => {
     .send({
       type: 'CALLBACK',
       name: 'Rate Limit Test 11',
-      phone: '+91 98400 72190',
+      phone: '+91 99628 29559',
     })
     .expect(429);
 

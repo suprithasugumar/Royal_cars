@@ -194,10 +194,7 @@ export const EnquiriesPage: React.FC = () => {
                 <div>
                   <dt className="text-on-surface-variant">Board &amp; Km</dt>
                   <dd className="font-semibold text-on-surface">
-                    {enq.sellRequest.boardType === 'T_BOARD'
-                      ? 'T-Board'
-                      : 'Own Board'}{' '}
-                    &middot; {formatKm(enq.sellRequest.kmDriven)}
+                    T-Board &middot; {formatKm(enq.sellRequest.kmDriven)}
                   </dd>
                 </div>
                 <div>

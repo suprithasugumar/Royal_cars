@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  AlertCircle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  BUSINESS_INFO,
   Badge,
   Button,
   Card,
@@ -102,7 +104,9 @@ export const CarDetailPage: React.FC = () => {
 
   React.useEffect(() => {
     setHasBottomBar(Boolean(car));
-    setWhatsAppCarName(car ? `${car.title} (${car.registrationNumber})` : null);
+    setWhatsAppCarName(
+      car ? `${car.title} (${car.registrationNumber}, ${formatINR(car.price)})` : null
+    );
     return () => {
       setHasBottomBar(false);
       setWhatsAppCarName(null);
@@ -175,8 +179,8 @@ export const CarDetailPage: React.FC = () => {
       ? `${car.title} (${formatINR(car.price)}) | Royal Cars Kolathur`
       : 'Vehicle Details | Royal Cars Kolathur',
     description: car
-      ? `${car.title} · ${formatKm(car.kmDriven)} · ${formatFuelLabel(car.fuelType)} · ${car.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'} in Kolathur, Chennai.`
-      : 'Inspect verified vehicle specifications and book a test drive at Royal Cars Kolathur, Chennai.',
+      ? `${car.title} · ${formatKm(car.kmDriven)} · ${formatFuelLabel(car.fuelType)} · T-Board commercial vehicle at ${BUSINESS_INFO.dealershipName}, ${BUSINESS_INFO.cityShort}.`
+      : `Inspect verified T-Board vehicle specifications and book a test drive at ${BUSINESS_INFO.dealershipName}, ${BUSINESS_INFO.cityShort}.`,
     ogImage: coverPhotoUrl || undefined,
     ogType: car ? 'product' : 'website',
     jsonLd: vehicleJsonLd,
@@ -259,31 +263,43 @@ export const CarDetailPage: React.FC = () => {
 
   const activePhoto = photos[activePhotoIndex] ?? photos[0];
   const isSold = car.status === 'SOLD';
-  const isTBoard = car.boardType === 'T_BOARD';
   const fcValidText = formatMonthYear(car.fcValidTill);
   const permitValidText = formatMonthYear(car.permitValidTill);
   const insuranceValidText = formatMonthYear(car.insuranceValidTill);
-  const hasValidFcOrPermit =
-    isTBoard && (isFutureDate(car.fcValidTill) || isFutureDate(car.permitValidTill));
+  const fcIsValid = isFutureDate(car.fcValidTill);
+  const permitIsValid = isFutureDate(car.permitValidTill);
+  const hasValidFcOrPermit = fcIsValid || permitIsValid;
 
-  const specRows = [
+  type SpecRow = {
+    label: string;
+    value: string;
+    validityStatus?: 'valid' | 'expired';
+  };
+
+  const specRows: SpecRow[] = [
     { label: 'Registration Year', value: String(car.year) },
     { label: 'Kilometers Driven', value: formatKm(car.kmDriven) },
     { label: 'Fuel Type', value: formatFuelLabel(car.fuelType) },
     { label: 'Transmission', value: car.transmission },
-    {
-      label: 'Board Type',
-      value: isTBoard ? 'T-Board (Yellow Plate)' : 'Own Board (White Plate)',
-    },
+    { label: 'Board Type', value: 'T-Board (Yellow Plate)' },
     { label: 'Ownership', value: `${car.owners} Owner` },
     {
-      label: 'FC & Permit',
-      value: isTBoard
-        ? fcValidText || permitValidText
-          ? `Valid till ${fcValidText ?? permitValidText}`
-          : 'Active Commercial Papers'
-        : 'Not Applicable (Own Board)',
-      isGreenPill: isTBoard && hasValidFcOrPermit,
+      label: 'FC Valid Till',
+      value: fcValidText
+        ? fcIsValid
+          ? `Valid till ${fcValidText}`
+          : `Expired (${fcValidText})`
+        : 'Expired / Renewal Due',
+      validityStatus: fcIsValid ? 'valid' : 'expired',
+    },
+    {
+      label: 'Permit Valid Till',
+      value: permitValidText
+        ? permitIsValid
+          ? `Valid till ${permitValidText}`
+          : `Expired (${permitValidText})`
+        : 'Expired / Renewal Due',
+      validityStatus: permitIsValid ? 'valid' : 'expired',
     },
     {
       label: 'Insurance',
@@ -364,8 +380,8 @@ export const CarDetailPage: React.FC = () => {
           Book a Test Drive in Kolathur
         </h2>
         <p className="text-xs text-on-surface-variant mt-0.5">
-          Visit Paper Mills Road near Retteri Junction to inspect and test drive
-          this vehicle.
+          Visit {BUSINESS_INFO.streetAddress}, {BUSINESS_INFO.addressLocality}{' '}
+          to inspect and test drive this T-Board vehicle.
         </p>
       </div>
 
@@ -414,7 +430,7 @@ export const CarDetailPage: React.FC = () => {
             label="Mobile Number"
             type="tel"
             mono
-            placeholder="+91 98400 72190"
+            placeholder={BUSINESS_INFO.phoneDisplay}
             error={errors.phone?.message}
             {...register('phone')}
           />
@@ -520,8 +536,8 @@ export const CarDetailPage: React.FC = () => {
                   </Badge>
                 ) : (
                   <>
-                    <Badge variant={isTBoard ? 't-board' : 'own-board'} size="md">
-                      {isTBoard ? 'T-Board' : 'Own Board'}
+                    <Badge variant="t-board" size="md">
+                      T-Board
                     </Badge>
                     {hasValidFcOrPermit && (
                       <Badge variant="available" size="md">
@@ -624,9 +640,14 @@ export const CarDetailPage: React.FC = () => {
                       {row.label}
                     </dt>
                     <dd className="text-right font-semibold text-on-surface">
-                      {row.isGreenPill ? (
+                      {row.validityStatus === 'valid' ? (
                         <span className="inline-flex items-center gap-1 rounded-pill bg-success-container text-success px-2.5 py-1 text-xs font-semibold">
                           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {row.value}
+                        </span>
+                      ) : row.validityStatus === 'expired' ? (
+                        <span className="inline-flex items-center gap-1 rounded-pill bg-error-container text-error px-2.5 py-1 text-xs font-semibold">
+                          <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           {row.value}
                         </span>
                       ) : (

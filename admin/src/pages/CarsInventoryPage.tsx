@@ -384,13 +384,7 @@ export const CarsInventoryPage: React.FC = () => {
                     <Badge variant={isSold ? 'sold' : 'available'}>
                       {isSold ? 'Sold' : 'Available'}
                     </Badge>
-                    <Badge
-                      variant={
-                        car.boardType === 'T_BOARD' ? 't-board' : 'own-board'
-                      }
-                    >
-                      {car.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'}
-                    </Badge>
+                    <Badge variant="t-board">T-Board</Badge>
                     {car.featured && <Badge variant="featured">Featured</Badge>}
                     <span className="text-[11px] text-on-surface-variant ml-auto">
                       {car.year} &middot; {formatKm(car.kmDriven)} &middot;{' '}
@@ -493,7 +487,6 @@ export const CarsInventoryPage: React.FC = () => {
                     </button>
                   </th>
                   <th className="px-2 py-3">Fuel</th>
-                  <th className="px-2 py-3">Board</th>
                   <th className="px-2 py-3">Status</th>
                   <th className="px-2 py-3 text-center">Featured</th>
                   <th className="px-2 py-3">Mark Sold</th>
@@ -558,15 +551,6 @@ export const CarsInventoryPage: React.FC = () => {
                       </td>
                       <td className="px-2 py-2.5 whitespace-nowrap">
                         {car.fuelType === 'Diesel+CNG' ? 'Diesel + CNG' : car.fuelType}
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <Badge
-                          variant={
-                            car.boardType === 'T_BOARD' ? 't-board' : 'own-board'
-                          }
-                        >
-                          {car.boardType === 'T_BOARD' ? 'T-Board' : 'Own Board'}
-                        </Badge>
                       </td>
                       <td className="px-2 py-2.5">
                         <Badge variant={isSold ? 'sold' : 'available'}>

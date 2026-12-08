@@ -160,7 +160,31 @@ async function main() {
       // Home checks
       await page.goto(`http://localhost:${WEB_PORT}/`, { waitUntil: 'networkidle' });
       const callHref = await page.locator('header a[href^="tel:"]:has-text("Call Now")').getAttribute('href');
-      record('phase3', 'Header Call Now tel: link', Boolean(callHref && callHref.includes('9840072190')), callHref || '');
+      record('phase3', 'Header Call Now tel: link', Boolean(callHref && callHref.includes('9962829559')), callHref || '');
+
+      const hasOwnBoardHome = await page.locator('text=Own Board').count();
+      const bodyTextHome = await page.locator('body').innerText();
+      record('phase3', 'No Own Board wording on Home', hasOwnBoardHome === 0 && !/family car|private car/i.test(bodyTextHome));
+
+      // Light-default check even under dark OS emulation, plus theme toggle persistence
+      const darkCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+      const darkPage = await darkCtx.newPage();
+      await darkPage.goto(`http://localhost:${WEB_PORT}/`, { waitUntil: 'networkidle' });
+      const opensLightInDarkOs = await darkPage.evaluate(() => !document.documentElement.classList.contains('dark'));
+      await darkPage.click('button[aria-label="Switch theme"]');
+      await darkPage.waitForTimeout(100);
+      const toggledDark = await darkPage.evaluate(
+        () =>
+          document.documentElement.classList.contains('dark') &&
+          window.localStorage.getItem('rc-theme') === 'dark' &&
+          document.querySelector('meta[name="theme-color"]')?.getAttribute('content') === '#10121B'
+      );
+      await darkPage.reload({ waitUntil: 'networkidle' });
+      const persistedDark = await darkPage.evaluate(() => document.documentElement.classList.contains('dark'));
+      await darkPage.click('button[aria-label="Switch theme"]');
+      const toggledBackLight = await darkPage.evaluate(() => !document.documentElement.classList.contains('dark'));
+      record('phase3', 'Default light theme & rc-theme toggle persistence', opensLightInDarkOs && toggledDark && persistedDark && toggledBackLight);
+      await darkCtx.close();
 
       // Drawer mobile menu
       await page.click('button[aria-label="Open navigation menu"]');
@@ -178,8 +202,8 @@ async function main() {
       const reviewCount = await page.locator('section[aria-labelledby="reviews-heading"] p.font-display').count();
       record('phase3', 'Home buyer testimonials', reviewCount >= 2, `count=${reviewCount}`);
 
-      const footerMapHref = await page.locator('footer a[href*="google.com/maps"]').getAttribute('href');
-      record('phase3', 'Footer Kolathur map link', Boolean(footerMapHref), footerMapHref || '');
+      const footerMapHref = await page.locator('footer a[href*="maps.app.goo.gl"]').first().getAttribute('href');
+      record('phase3', 'Footer Kolathur map link', Boolean(footerMapHref && footerMapHref.includes('wtjFFQJAoXJ7vwGF6')), footerMapHref || '');
 
       // Search card carry-over -> /cars?brand=...
       await page.locator('form select:visible').first().selectOption('Toyota');
@@ -189,12 +213,14 @@ async function main() {
       const showingText = await page.locator('text=/Showing \\d+ verified/').textContent();
       record('phase3', 'Home search carries over to /cars', Boolean(showingText), showingText || '');
 
-      // Car Stock sold car styling + empty state
+      // Car Stock sold car styling + empty state + no board filter
       await page.goto(`http://localhost:${WEB_PORT}/cars`, { waitUntil: 'networkidle' });
+      const hasBoardFilter = (await page.locator('label:has-text("Board Type")').count()) > 0;
+      const hasOwnBadge = (await page.locator('text=Own Board').count()) > 0;
       await page.click('button:has-text("Load more vehicles")');
       await page.waitForTimeout(400);
       const soldTextVisible = await page.locator('text=Sold Out').first().isVisible();
-      record('phase3', 'Car Stock sold badge & struck-through price', soldTextVisible);
+      record('phase3', 'Car Stock sold badge, T-Board only, no board filter', soldTextVisible && !hasBoardFilter && !hasOwnBadge);
 
       await page.fill('input[placeholder*="Search Dzire"]', 'NoSuchModelXYZ999');
       await page.click('button:has-text("Search")');
@@ -210,15 +236,17 @@ async function main() {
       record('phase3', 'Car Stock API offline error state', offlineErrorVisible);
       await page.unroute('**/api/cars*');
 
-      // Car Detail (Available) + WhatsApp car name + Test Drive + Floating WhatsApp check
+      // Car Detail (Available) + WhatsApp car name & price + FC & Permit rows + Test Drive
       await page.goto(`http://localhost:${WEB_PORT}/cars/${availableCar.id}`, { waitUntil: 'networkidle' });
       const specsVisible = await page.locator('#specs-heading').isVisible();
+      const fcRowVisible = await page.locator('dt:has-text("FC Valid Till")').isVisible();
+      const permitRowVisible = await page.locator('dt:has-text("Permit Valid Till")').isVisible();
       const emiVisible = await page.locator('text=/EMI from ₹/').first().isVisible();
       const stickyBarWaHref = await page.locator('a[href*="wa.me"]:visible').first().getAttribute('href');
       record(
         'phase3',
-        'Car Detail specs, EMI hint, and WhatsApp car name',
-        specsVisible && emiVisible && Boolean(stickyBarWaHref?.includes(encodeURIComponent(availableCar.title))),
+        'Car Detail specs (FC/Permit), EMI hint, and WhatsApp car name',
+        specsVisible && fcRowVisible && permitRowVisible && emiVisible && Boolean(stickyBarWaHref?.includes(encodeURIComponent(availableCar.title))),
         stickyBarWaHref || ''
       );
 
@@ -251,7 +279,9 @@ async function main() {
       const inlineErrVisible = await page.locator('p[role="alert"]').first().isVisible();
       record('phase3', 'Sell Your Car inline validation messages', inlineErrVisible);
 
-      await page.fill('input[name="brandModel"]', 'Hyundai i10 Magna');
+      await page.fill('input[name="brandModel"]', 'Hyundai Aura SX CNG');
+      const noSellBoardSelect = (await page.locator('select[name="boardType"]').count()) === 0;
+      const tBoardOnlyNote = await page.locator('text=We purchase T-Board (yellow plate) vehicles only.').isVisible();
       await page.fill('input[name="kmDriven"]', '42000');
       await page.fill('input[name="registrationNumber"]', 'TN 05 QA 4321');
       await page.fill('input[name="ownerName"]', 'QA Seller');
@@ -259,17 +289,18 @@ async function main() {
       await page.fill('input[name="localityAndExpectedPrice"]', 'Kolathur, ₹4,25,000');
       await page.click('button:has-text("Get Free Valuation")');
       await page.waitForSelector('text=Valuation Request Received!');
-      record('phase3', 'Sell Your Car submits and shows confirmation', true);
+      record('phase3', 'Sell Your Car submits (T-Board only, no select)', noSellBoardSelect && tBoardOnlyNote);
 
-      // Contact callback form
+      // Contact callback form + Balaji N + map link
       await page.goto(`http://localhost:${WEB_PORT}/contact`, { waitUntil: 'networkidle' });
       const dirHref = await page.locator('a:has-text("Directions")').getAttribute('href');
+      const balajiVisible = await page.locator('text=Contact: Balaji N').first().isVisible();
       await page.fill('input[name="name"]', 'QA Contact');
       await page.fill('input[name="phone"]', '9840055443');
       await page.fill('textarea[name="message"]', 'Callback QA test');
       await page.click('button:has-text("Request Callback")');
       await page.waitForSelector('text=Callback Request Received!');
-      record('phase3', 'Contact map link & callback enquiry', Boolean(dirHref));
+      record('phase3', 'Contact Balaji N, map link & callback enquiry', Boolean(dirHref && dirHref.includes('wtjFFQJAoXJ7vwGF6')) && balajiVisible);
 
       // 404 + SEO check across every route
       let allSeoPresent = true;
@@ -302,7 +333,7 @@ async function main() {
       record('phase4', 'Protected route redirects to /login when signed out', page.url().includes('/login'));
 
       // Wrong password shows error
-      await page.fill('input[type="email"]', 'rajesh@royalcars.in');
+      await page.fill('input[type="email"]', 'balaji@royalcars.in');
       await page.fill('input[type="password"]', 'WrongPassword!');
       await page.click('button[type="submit"]');
       await page.waitForSelector('text=Sign in failed');
@@ -332,12 +363,12 @@ async function main() {
       const innovaRows = await page.locator('tbody tr').count();
       record('phase4', 'Cars debounced search filters rows', innovaRows >= 1 && innovaRows <= 4, `rows=${innovaRows}`);
 
-      // Add/Edit Car: FC/permit conditional fields + 3 photos upload + reorder + remove + unsaved warning
+      // Add/Edit Car: Board Type fixed (no select) + FC/Permit always visible & required
       await page.goto(`http://localhost:${ADMIN_PORT}/cars/new`, { waitUntil: 'networkidle' });
-      const fcHiddenOnOwn = !(await page.locator('label:has-text("FC Valid Till")').isVisible());
-      await page.selectOption('select[name="boardType"]', 'T_BOARD');
-      const fcShownOnTBoard = await page.locator('label:has-text("FC Valid Till")').isVisible();
-      record('phase4', 'FC/Permit fields appear only for T-Board', fcHiddenOnOwn && fcShownOnTBoard);
+      const noAdminBoardSelect = (await page.locator('select[name="boardType"]').count()) === 0;
+      const fcShownAlways = await page.locator('label:has-text("FC Valid Till")').isVisible();
+      const permitShownAlways = await page.locator('label:has-text("Permit Valid Till")').isVisible();
+      record('phase4', 'Add Car removes board select & requires FC/Permit', noAdminBoardSelect && fcShownAlways && permitShownAlways);
 
       // Unsaved changes warning check when clicking Back
       await page.fill('input[name="title"]', 'Temp Unsaved Car');
@@ -350,13 +381,15 @@ async function main() {
         await page.click('button:has-text("Stay on Page")');
       }
 
-      // Create car with 3 photos
+      // Create car with 3 photos + required FC & Permit dates
       await page.fill('input[name="title"]', '2022 QA Test Dzire');
       await page.fill('input[name="brand"]', 'Maruti Suzuki');
       await page.fill('input[name="model"]', 'Dzire Tour S');
       await page.fill('input[name="year"]', '2022');
       await page.fill('input[name="price"]', '625000');
       await page.fill('input[name="kmDriven"]', '35000');
+      await page.fill('input[name="fcValidTill"]', '2028-06-30');
+      await page.fill('input[name="permitValidTill"]', '2028-12-31');
       await page.fill('input[name="registrationNumber"]', 'TN 05 QA 7777');
       await page.setInputFiles('input[type="file"]', [img1, img2, img3]);
       await page.waitForTimeout(300);
@@ -457,7 +490,7 @@ async function main() {
 
       // Login as Manager in admin tab
       await adminPage.goto(`http://localhost:${ADMIN_PORT}/login`, { waitUntil: 'networkidle' });
-      await adminPage.fill('input[type="email"]', 'rajesh@royalcars.in');
+      await adminPage.fill('input[type="email"]', 'balaji@royalcars.in');
       await adminPage.fill('input[type="password"]', 'ChangeMe123!');
       await Promise.all([
         adminPage.waitForURL(`http://localhost:${ADMIN_PORT}/`),
@@ -472,7 +505,8 @@ async function main() {
       await adminPage.fill('input[name="year"]', '2022');
       await adminPage.fill('input[name="price"]', '1045000');
       await adminPage.fill('input[name="kmDriven"]', '41000');
-      await adminPage.selectOption('select[name="boardType"]', 'T_BOARD');
+      await adminPage.fill('input[name="fcValidTill"]', '2028-06-30');
+      await adminPage.fill('input[name="permitValidTill"]', '2028-12-31');
       await adminPage.fill('input[name="registrationNumber"]', 'TN 05 E2 2022');
       await adminPage.setInputFiles('input[type="file"]', [img1, img2]);
       // Toggle Featured on Homepage
@@ -606,7 +640,7 @@ async function main() {
       const authCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const authPage = await authCtx.newPage();
       await authPage.goto(`http://localhost:${ADMIN_PORT}/login`, { waitUntil: 'networkidle' });
-      await authPage.fill('input[type="email"]', 'rajesh@royalcars.in');
+      await authPage.fill('input[type="email"]', 'balaji@royalcars.in');
       await authPage.fill('input[type="password"]', 'ChangeMe123!');
       await Promise.all([
         authPage.waitForURL(`http://localhost:${ADMIN_PORT}/`),
@@ -669,10 +703,13 @@ async function main() {
         await aCtx.close();
       }
 
-      // Axe-core accessibility audit (Light & Dark modes)
+      // Axe-core accessibility audit (Light & Dark modes via rc-theme preference)
       for (const scheme of ['light', 'dark']) {
         const wCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: scheme });
         const wPage = await wCtx.newPage();
+        await wPage.addInitScript((s) => {
+          window.localStorage.setItem('rc-theme', s);
+        }, scheme);
         for (const r of webRoutes) {
           await wPage.goto(`http://localhost:${WEB_PORT}${r.path}`, { waitUntil: 'networkidle' });
           const results = await new AxeBuilder({ page: wPage }).analyze();
@@ -697,6 +734,9 @@ async function main() {
           storageState: adminStorageState,
         });
         const aPage = await aCtx.newPage();
+        await aPage.addInitScript((s) => {
+          window.localStorage.setItem('rc-theme', s);
+        }, scheme);
         for (const r of adminRoutes) {
           await aPage.goto(`http://localhost:${ADMIN_PORT}${r.path}`, { waitUntil: 'networkidle' });
           const results = await new AxeBuilder({ page: aPage }).analyze();

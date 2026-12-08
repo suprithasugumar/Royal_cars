@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Car, Lock } from 'lucide-react';
-import { Button, Card, Input, useToast } from '@royal-cars/ui';
+import { BUSINESS_INFO, Button, Card, Input, ThemeToggle, useToast } from '@royal-cars/ui';
 import { useAuth } from '../components/AuthContext';
 
 const loginSchema = z.object({
@@ -52,7 +52,10 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-[100dvh] flex items-center justify-center bg-background px-4 py-8">
+    <main className="min-h-[100dvh] flex flex-col items-center justify-center bg-background px-4 py-8 gap-4">
+      <div className="w-full max-w-md flex justify-end">
+        <ThemeToggle />
+      </div>
       <Card padding="lg" className="w-full max-w-md flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-btn bg-[#002046] text-[#FFC83F]">
@@ -60,10 +63,10 @@ export const LoginPage: React.FC = () => {
           </span>
           <div>
             <h1 className="font-display text-xl font-extrabold text-primary">
-              Royal Cars Admin
+              {BUSINESS_INFO.dealershipName} Admin
             </h1>
             <p className="text-xs text-on-surface-variant">
-              Kolathur Showroom Staff Portal
+              {BUSINESS_INFO.tagline}
             </p>
           </div>
         </div>
@@ -72,7 +75,7 @@ export const LoginPage: React.FC = () => {
           <Input
             label="Staff Email"
             type="email"
-            placeholder="rajesh@royalcars.in"
+            placeholder={BUSINESS_INFO.managerEmail}
             error={errors.email?.message}
             {...register('email')}
           />
@@ -107,6 +110,9 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
       </Card>
+      <p className="text-xs text-on-surface-variant">
+        {BUSINESS_INFO.dealershipName} · {BUSINESS_INFO.cityShort}
+      </p>
     </main>
   );
 };

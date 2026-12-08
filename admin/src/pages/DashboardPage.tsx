@@ -61,8 +61,20 @@ export const DashboardPage: React.FC = () => {
   const chartData = stats?.enquiriesLast7Days ?? [];
   const maxChartCount = Math.max(1, ...chartData.map((d) => d.count));
 
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
   return (
     <div className="rc-container-admin py-6 flex flex-col gap-6">
+      <div>
+        <p className="text-xs font-semibold text-on-surface-variant">
+          Kolathur Lot · Today, {todayLabel}
+        </p>
+      </div>
+
       {/* 4 KPI StatCards: 2x2 mobile, 4 in one row from md+ */}
       <section aria-label="Showroom KPI summary">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">

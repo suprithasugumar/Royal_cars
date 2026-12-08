@@ -11,7 +11,7 @@ import {
   IndianRupee,
   ShieldCheck,
 } from 'lucide-react';
-import { Button, Card, Input, Select, useToast } from '@royal-cars/ui';
+import { BUSINESS_INFO, Button, Card, Input, Select, useToast } from '@royal-cars/ui';
 import { postSellRequest } from '../lib/api';
 import { useDocumentMeta } from '../lib/seo';
 import {
@@ -25,11 +25,6 @@ const YEAR_OPTIONS = Array.from({ length: 22 }, (_, i) => {
   const yr = String(CURRENT_YEAR - i);
   return { label: yr, value: yr };
 });
-
-const BOARD_OPTIONS = [
-  { label: 'Own Board (White)', value: 'OWN' },
-  { label: 'T-Board (Yellow)', value: 'T_BOARD' },
-];
 
 const FUEL_OPTIONS = [
   { label: 'Petrol', value: 'Petrol' },
@@ -48,15 +43,15 @@ export const SellCarPage: React.FC = () => {
   } | null>(null);
 
   useDocumentMeta({
-    title: 'Sell Your Car or T-Board Cab | Royal Cars Kolathur, Chennai',
+    title: `Sell Your T-Board Car | ${BUSINESS_INFO.dealershipName} ${BUSINESS_INFO.cityShort}`,
     description:
-      'Get a free instant valuation for your Own Board car or T-Board yellow-plate cab at Royal Cars, Kolathur, Chennai. Same-day payment and RC transfer.',
+      `Get a free instant valuation for your T-Board yellow-plate vehicle at ${BUSINESS_INFO.dealershipName}, ${BUSINESS_INFO.cityShort}. We purchase T-Board cars only.`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: 'Sell Your Car or T-Board Cab — Royal Cars Kolathur',
+      name: `Sell Your T-Board Car — ${BUSINESS_INFO.dealershipName} ${BUSINESS_INFO.addressLocality}`,
       description:
-        'Instant valuation and same-day payment for Own Board and T-Board cars in Chennai.',
+        'Instant valuation and same-day payment for T-Board yellow-plate vehicles in Chennai.',
     },
   });
 
@@ -70,8 +65,8 @@ export const SellCarPage: React.FC = () => {
     defaultValues: {
       brandModel: '',
       registrationYear: CURRENT_YEAR - 3,
-      boardType: 'OWN',
-      fuelType: 'Petrol',
+      boardType: 'T_BOARD',
+      fuelType: 'Diesel',
       kmDriven: undefined as unknown as number,
       registrationNumber: '',
       ownerName: '',
@@ -115,12 +110,12 @@ export const SellCarPage: React.FC = () => {
               Same-Day Payment &amp; RC Transfer
             </span>
             <h1 className="font-display text-section-fluid font-extrabold leading-tight">
-              Sell Your Car or T-Board Cab
+              Sell Your T-Board Car
             </h1>
             <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
               Share your vehicle details for a transparent Kolathur showroom
-              valuation. We buy single-owner family cars and TN commercial
-              T-Board cabs directly with zero brokerage commission.
+              valuation. We buy TN commercial T-Board (yellow-plate) cars only,
+              directly with zero brokerage commission.
             </p>
           </section>
 
@@ -218,12 +213,14 @@ export const SellCarPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select
-                    label="Board Type"
-                    options={BOARD_OPTIONS}
-                    error={errors.boardType?.message}
-                    {...register('boardType')}
-                  />
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-on-surface">
+                      Board Type
+                    </span>
+                    <div className="h-11 rounded-input border border-outline-variant bg-surface-container px-3 flex items-center text-sm font-semibold text-on-surface">
+                      T-Board (Yellow Plate)
+                    </div>
+                  </div>
                   <Select
                     label="Fuel Type"
                     options={FUEL_OPTIONS}
@@ -261,7 +258,7 @@ export const SellCarPage: React.FC = () => {
                     label="Mobile Number"
                     type="tel"
                     mono
-                    placeholder="+91 98400 72190"
+                    placeholder={BUSINESS_INFO.phoneDisplay}
                     error={errors.mobile?.message}
                     {...register('mobile')}
                   />
@@ -295,6 +292,10 @@ export const SellCarPage: React.FC = () => {
                 >
                   Get Free Valuation
                 </Button>
+
+                <p className="text-xs font-semibold text-center text-on-surface-variant pt-1">
+                  We purchase T-Board (yellow plate) vehicles only.
+                </p>
               </form>
             </Card>
           )}

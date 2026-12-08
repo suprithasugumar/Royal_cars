@@ -1,15 +1,14 @@
-import { formatINR } from '@royal-cars/ui';
+import { BUSINESS_INFO, formatINR } from '@royal-cars/ui';
 import type { FuelType, ShowroomSettings } from './types';
 
 export const DEFAULT_SETTINGS: ShowroomSettings = {
-  dealershipName: 'Royal Cars',
-  phone: '+91 98400 72190',
-  address:
-    'No. 42, Paper Mills Road, Near Retteri Junction, Kolathur, Chennai, Tamil Nadu 600099',
-  whatsappNumber: '919840072190',
-  openingHours: 'Open all 7 days: 9:30 AM – 8:30 PM',
-  mapLat: 13.1246,
-  mapLng: 80.2095,
+  dealershipName: BUSINESS_INFO.dealershipName,
+  contactPerson: BUSINESS_INFO.contactPerson,
+  phone: BUSINESS_INFO.phoneDisplay,
+  address: BUSINESS_INFO.address,
+  whatsappNumber: BUSINESS_INFO.whatsappNumber,
+  openingHours: BUSINESS_INFO.openingHours,
+  mapUrl: BUSINESS_INFO.mapUrl,
   autoHideSoldDays: 30,
 };
 
@@ -59,6 +58,6 @@ export function buildWhatsAppHref(whatsappNumber: string, message: string): stri
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
-export function buildGoogleMapsHref(lat: number, lng: number): string {
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+export function buildGoogleMapsHref(mapUrl?: string): string {
+  return mapUrl || BUSINESS_INFO.mapUrl;
 }

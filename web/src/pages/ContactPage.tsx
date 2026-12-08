@@ -2,12 +2,12 @@ import React from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Clock, MapPin, Phone } from 'lucide-react';
-import { Button, Card, Input, Textarea, useToast } from '@royal-cars/ui';
+import { CheckCircle2, Clock, MapPin, Phone, Star, UserCheck } from 'lucide-react';
+import { BUSINESS_INFO, Button, Card, Input, Textarea, useToast } from '@royal-cars/ui';
 import { MapPreviewCard } from '../components/MapPreviewCard';
 import { useShowroom } from '../components/ShowroomContext';
 import { postEnquiry } from '../lib/api';
-import { buildTelHref } from '../lib/formatters';
+import { buildGoogleMapsHref, buildTelHref } from '../lib/formatters';
 import { useDocumentMeta } from '../lib/seo';
 import {
   callbackFormSchema,
@@ -20,26 +20,36 @@ export const ContactPage: React.FC = () => {
   const { pushToast } = useToast();
   const [callbackSent, setCallbackSent] = React.useState(false);
 
+  const mapsHref = buildGoogleMapsHref(settings.mapUrl);
+
   const autoDealerJsonLd = React.useMemo(
     () => ({
       '@context': 'https://schema.org',
       '@type': 'AutoDealer',
       name: settings.dealershipName,
-      telephone: settings.phone,
-      address: settings.address,
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: settings.mapLat,
-        longitude: settings.mapLng,
+      telephone: `+91${settings.phone.replace(/[^\d]/g, '').slice(-10)}`,
+      hasMap: mapsHref,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: BUSINESS_INFO.streetAddress,
+        addressLocality: BUSINESS_INFO.addressLocality,
+        addressRegion: BUSINESS_INFO.addressRegion,
+        postalCode: BUSINESS_INFO.postalCode,
+        addressCountry: BUSINESS_INFO.addressCountry,
       },
-      openingHours: 'Mo-Su 09:30-20:30',
+      openingHours: settings.openingHours,
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: BUSINESS_INFO.ratingValue,
+        reviewCount: BUSINESS_INFO.ratingCount,
+      },
     }),
-    [settings]
+    [settings, mapsHref]
   );
 
   useDocumentMeta({
-    title: 'Visit Royal Cars, Kolathur | Contact & Directions',
-    description: `Visit ${settings.dealershipName} at ${settings.address}. Call ${settings.phone} or request a callback.`,
+    title: `Visit ${settings.dealershipName}, ${BUSINESS_INFO.addressLocality} | Contact & Directions`,
+    description: `Visit ${settings.dealershipName} (${BUSINESS_INFO.tagline}) at ${settings.address}. Call ${settings.phone} or speak with ${settings.contactPerson || BUSINESS_INFO.contactPerson}.`,
     jsonLd: autoDealerJsonLd,
   });
 
@@ -84,8 +94,8 @@ export const ContactPage: React.FC = () => {
           Visit Royal Cars, Kolathur
         </h1>
         <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
-          Drop by our showroom near Retteri Junction for test drives, finance
-          quotes, and RC paperwork.
+          {BUSINESS_INFO.tagline} — visit our Kolathur lot for T-Board test
+          drives, FC &amp; permit verification, finance quotes, and RC transfer.
         </p>
       </div>
 
@@ -93,8 +103,7 @@ export const ContactPage: React.FC = () => {
         {/* Left Column: Taller Full-Width Map + Showroom Details */}
         <div className="md:col-span-6 flex flex-col gap-5">
           <MapPreviewCard
-            lat={settings.mapLat}
-            lng={settings.mapLng}
+            mapUrl={settings.mapUrl}
             buttonLabel="Directions"
             variant="surface"
             tall
@@ -112,8 +121,30 @@ export const ContactPage: React.FC = () => {
                 <p className="text-xs font-medium text-on-surface-variant">
                   Showroom Address
                 </p>
-                <p className="text-sm font-medium text-on-surface leading-relaxed">
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-on-surface hover:text-primary leading-relaxed underline-offset-2 hover:underline block"
+                >
                   {settings.address}
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary"
+                aria-hidden="true"
+              >
+                <UserCheck className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-medium text-on-surface-variant">
+                  Showroom Contact
+                </p>
+                <p className="text-sm font-semibold text-on-surface">
+                  Contact: {settings.contactPerson || BUSINESS_INFO.contactPerson}
                 </p>
               </div>
             </div>
@@ -153,6 +184,13 @@ export const ContactPage: React.FC = () => {
                   {settings.openingHours}
                 </p>
               </div>
+            </div>
+
+            <div className="pt-2 border-t border-outline-variant/60 flex items-center gap-2">
+              <Star className="h-4 w-4 fill-[#FFC83F] text-[#D4A017] shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold text-on-surface">
+                {BUSINESS_INFO.ratingText}
+              </span>
             </div>
           </Card>
         </div>
@@ -212,7 +250,7 @@ export const ContactPage: React.FC = () => {
                   label="Phone / WhatsApp"
                   type="tel"
                   mono
-                  placeholder="+91 98400 72190"
+                  placeholder={BUSINESS_INFO.phoneDisplay}
                   error={errors.phone?.message}
                   {...register('phone')}
                 />
