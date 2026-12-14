@@ -6,8 +6,14 @@ import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireManager } from '../middleware/auth.js';
 import {
   carPhotoUpload,
+  extractSpinFramesFromVideo,
+  modelGlbUpload,
   processAndSaveCarPhoto,
+  processAndSaveSpinFrame,
   safeDeleteUploadedFile,
+  spinFrameUpload,
+  spinVideoUpload,
+  validateAndSaveGlbModel,
 } from '../middleware/upload.js';
 import {
   adminEnquiriesQuerySchema,
@@ -15,6 +21,7 @@ import {
   bulkCarStatusSchema,
   createCarSchema,
   reorderPhotosSchema,
+  reorderSpinFramesSchema,
   updateCarSchema,
   updateCarStatusSchema,
   updateEnquiryStatusSchema,
@@ -98,6 +105,7 @@ adminRouter.get('/stats', async (_req, res, next) => {
 adminRouter.get('/cars', async (req, res, next) => {
   try {
     const status = req.query.status as string | undefined;
+    const fuelRaw = (req.query.fuel as string | undefined)?.trim();
     const search = (req.query.search as string | undefined)?.trim();
     const sort = (req.query.sort as string | undefined) ?? 'newest';
     const page = Math.max(1, Number(req.query.page ?? 1) || 1);
@@ -106,6 +114,18 @@ adminRouter.get('/cars', async (req, res, next) => {
     const where: Prisma.CarWhereInput = {};
     if (status === 'AVAILABLE' || status === 'SOLD') {
       where.status = status;
+    }
+    if (fuelRaw) {
+      const canonicalFuel = /^petrol\s*\+?\s*cng$/i.test(fuelRaw)
+        ? 'Petrol+CNG'
+        : /^diesel\s*\+?\s*cng$/i.test(fuelRaw)
+          ? 'Diesel+CNG'
+          : fuelRaw;
+      if (canonicalFuel === 'Petrol' || canonicalFuel === 'CNG') {
+        where.fuelType = { contains: canonicalFuel };
+      } else {
+        where.fuelType = canonicalFuel;
+      }
     }
     if (search) {
       where.OR = [
@@ -190,14 +210,24 @@ adminRouter.patch('/cars/bulk-status', async (req, res, next) => {
 adminRouter.post('/cars/bulk-delete', requireManager, async (req, res, next) => {
   try {
     const { ids } = bulkCarIdsSchema.parse(req.body);
-    const photos = await prisma.carPhoto.findMany({
-      where: { carId: { in: ids } },
-      select: { url: true },
+    const cars = await prisma.car.findMany({
+      where: { id: { in: ids } },
+      include: { photos: true, spinFrames: true },
     });
     const result = await prisma.car.deleteMany({
       where: { id: { in: ids } },
     });
-    await Promise.all(photos.map((p) => safeDeleteUploadedFile(p.url)));
+    await Promise.all(
+      cars.flatMap((c) => [
+        ...c.photos.map((p) => safeDeleteUploadedFile(p.url)),
+        ...c.spinFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ]),
+        safeDeleteUploadedFile(c.modelGlbUrl),
+        safeDeleteUploadedFile(c.spinVideoUrl),
+      ])
+    );
     res.json({ ok: true, count: result.count });
   } catch (err) {
     next(err);
@@ -213,6 +243,7 @@ adminRouter.get('/cars/:id', async (req, res, next) => {
       where: { id: req.params.id },
       include: {
         photos: { orderBy: { position: 'asc' } },
+        spinFrames: { orderBy: { index: 'asc' } },
       },
     });
     if (!car) {
@@ -247,6 +278,7 @@ adminRouter.post('/cars', async (req, res, next) => {
       },
       include: {
         photos: { orderBy: { position: 'asc' } },
+        spinFrames: { orderBy: { index: 'asc' } },
       },
     });
 
@@ -295,6 +327,7 @@ async function handleUpdateCar(req: Request, res: Response, next: NextFunction) 
       },
       include: {
         photos: { orderBy: { position: 'asc' } },
+        spinFrames: { orderBy: { index: 'asc' } },
       },
     });
 
@@ -320,7 +353,7 @@ adminRouter.delete('/cars/:id', requireManager, async (req, res, next) => {
     const carId = String(req.params.id);
     const car = await prisma.car.findUnique({
       where: { id: carId },
-      include: { photos: true },
+      include: { photos: true, spinFrames: true },
     });
     if (!car) {
       throw new HttpError(404, 'Car not found');
@@ -330,7 +363,15 @@ adminRouter.delete('/cars/:id', requireManager, async (req, res, next) => {
       where: { id: carId },
     });
 
-    await Promise.all(car.photos.map((p) => safeDeleteUploadedFile(p.url)));
+    await Promise.all([
+      ...car.photos.map((p) => safeDeleteUploadedFile(p.url)),
+      ...car.spinFrames.flatMap((f) => [
+        safeDeleteUploadedFile(f.url),
+        safeDeleteUploadedFile(f.urlSmall),
+      ]),
+      safeDeleteUploadedFile(car.modelGlbUrl),
+      safeDeleteUploadedFile(car.spinVideoUrl),
+    ]);
 
     res.json({ ok: true });
   } catch (err) {
@@ -359,6 +400,7 @@ adminRouter.patch('/cars/:id/status', async (req, res, next) => {
       data: { status, soldAt },
       include: {
         photos: { orderBy: { position: 'asc' } },
+        spinFrames: { orderBy: { index: 'asc' } },
       },
     });
 
@@ -539,6 +581,326 @@ adminRouter.patch('/cars/:id/photos/order', async (req, res, next) => {
 });
 
 /**
+ * POST /api/admin/cars/:id/spin-frames
+ * Multi-upload walkaround frames sorted naturally by filename (up to 48 frames).
+ */
+adminRouter.post(
+  '/cars/:id/spin-frames',
+  spinFrameUpload.array('frames', 48),
+  async (req, res, next) => {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const carId = String(req.params.id);
+    const savedFrames: Array<{ url: string; urlSmall: string }> = [];
+
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: carId },
+        include: { spinFrames: { orderBy: { index: 'asc' } } },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (files.length === 0) {
+        throw new HttpError(
+          400,
+          'Please attach walkaround images in field "frames"'
+        );
+      }
+
+      const mode = String(req.query.mode ?? req.body?.mode ?? 'replace');
+      const sortedFiles = [...files].sort((a, b) =>
+        a.originalname.localeCompare(b.originalname, undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+      );
+
+      for (const file of sortedFiles) {
+        savedFrames.push(await processAndSaveSpinFrame(file.buffer));
+      }
+
+      if (mode === 'append') {
+        const startIdx =
+          car.spinFrames.length > 0
+            ? Math.max(...car.spinFrames.map((f) => f.index)) + 1
+            : 0;
+        const created = await prisma.$transaction(async (tx) => {
+          const rows = await Promise.all(
+            savedFrames.map((f, idx) =>
+              tx.carSpinFrame.create({
+                data: {
+                  carId: car.id,
+                  index: startIdx + idx,
+                  url: f.url,
+                  urlSmall: f.urlSmall,
+                },
+              })
+            )
+          );
+          await tx.car.update({
+            where: { id: car.id },
+            data: { spinFrameCount: car.spinFrames.length + rows.length },
+          });
+          return rows;
+        });
+        res.status(201).json({ data: created });
+        return;
+      }
+
+      const oldFrames = car.spinFrames;
+      const created = await prisma.$transaction(async (tx) => {
+        await tx.carSpinFrame.deleteMany({ where: { carId: car.id } });
+        const rows = await Promise.all(
+          savedFrames.map((f, idx) =>
+            tx.carSpinFrame.create({
+              data: {
+                carId: car.id,
+                index: idx,
+                url: f.url,
+                urlSmall: f.urlSmall,
+              },
+            })
+          )
+        );
+        await tx.car.update({
+          where: { id: car.id },
+          data: { spinFrameCount: rows.length, spinVideoUrl: null },
+        });
+        return rows;
+      });
+
+      await Promise.all([
+        ...oldFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ]),
+        safeDeleteUploadedFile(car.spinVideoUrl),
+      ]);
+
+      res.status(201).json({ data: created });
+    } catch (err) {
+      await Promise.all(
+        savedFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ])
+      );
+      next(err);
+    }
+  }
+);
+
+/**
+ * PATCH /api/admin/cars/:id/spin-frames/order
+ */
+adminRouter.patch('/cars/:id/spin-frames/order', async (req, res, next) => {
+  try {
+    const { frameIds } = reorderSpinFramesSchema.parse(req.body);
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+      include: { spinFrames: true },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+
+    const existingIds = new Set(car.spinFrames.map((f) => f.id));
+    const uniqueIncoming = new Set(frameIds);
+    if (
+      uniqueIncoming.size !== existingIds.size ||
+      frameIds.length !== existingIds.size ||
+      frameIds.some((id) => !existingIds.has(id))
+    ) {
+      throw new HttpError(
+        400,
+        'frameIds must contain every spin frame ID belonging to this car exactly once'
+      );
+    }
+
+    await prisma.$transaction(
+      frameIds.map((id, index) =>
+        prisma.carSpinFrame.update({
+          where: { id },
+          data: { index },
+        })
+      )
+    );
+
+    const updated = await prisma.carSpinFrame.findMany({
+      where: { carId: car.id },
+      orderBy: { index: 'asc' },
+    });
+    res.json({ data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/admin/cars/:id/spin-frames
+ */
+adminRouter.delete('/cars/:id/spin-frames', async (req, res, next) => {
+  try {
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+      include: { spinFrames: true },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+
+    await prisma.$transaction([
+      prisma.carSpinFrame.deleteMany({ where: { carId: car.id } }),
+      prisma.car.update({
+        where: { id: car.id },
+        data: { spinFrameCount: 0, spinVideoUrl: null },
+      }),
+    ]);
+
+    await Promise.all([
+      ...car.spinFrames.flatMap((f) => [
+        safeDeleteUploadedFile(f.url),
+        safeDeleteUploadedFile(f.urlSmall),
+      ]),
+      safeDeleteUploadedFile(car.spinVideoUrl),
+    ]);
+
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/admin/cars/:id/spin-video
+ * Converts an uploaded 360° walkaround video into 36 WebP spin frames via ffmpeg.
+ */
+adminRouter.post(
+  '/cars/:id/spin-video',
+  spinVideoUpload.single('video'),
+  async (req, res, next) => {
+    const carId = String(req.params.id);
+    const savedFrames: Array<{ url: string; urlSmall: string }> = [];
+
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: carId },
+        include: { spinFrames: true },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (!req.file) {
+        throw new HttpError(400, 'Please attach a video file in field "video"');
+      }
+
+      const extracted = await extractSpinFramesFromVideo(req.file.buffer);
+      savedFrames.push(...extracted);
+
+      const oldFrames = car.spinFrames;
+      const created = await prisma.$transaction(async (tx) => {
+        await tx.carSpinFrame.deleteMany({ where: { carId: car.id } });
+        const rows = await Promise.all(
+          extracted.map((f, idx) =>
+            tx.carSpinFrame.create({
+              data: {
+                carId: car.id,
+                index: idx,
+                url: f.url,
+                urlSmall: f.urlSmall,
+              },
+            })
+          )
+        );
+        await tx.car.update({
+          where: { id: car.id },
+          data: { spinFrameCount: rows.length, spinVideoUrl: null },
+        });
+        return rows;
+      });
+
+      await Promise.all([
+        ...oldFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ]),
+        safeDeleteUploadedFile(car.spinVideoUrl),
+      ]);
+
+      res.status(201).json({ data: created, spinFrameCount: created.length });
+    } catch (err) {
+      await Promise.all(
+        savedFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ])
+      );
+      next(err);
+    }
+  }
+);
+
+/**
+ * POST /api/admin/cars/:id/model
+ * Uploads and validates a .glb 3D model up to 50 MB (magic byte check).
+ */
+adminRouter.post(
+  '/cars/:id/model',
+  modelGlbUpload.single('model'),
+  async (req, res, next) => {
+    let savedModelUrl: string | null = null;
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (!req.file) {
+        throw new HttpError(400, 'Please attach a .glb file in field "model"');
+      }
+
+      savedModelUrl = await validateAndSaveGlbModel(req.file.buffer);
+      const oldModelUrl = car.modelGlbUrl;
+
+      await prisma.car.update({
+        where: { id: car.id },
+        data: { modelGlbUrl: savedModelUrl },
+      });
+
+      await safeDeleteUploadedFile(oldModelUrl);
+      res.status(201).json({ data: { modelGlbUrl: savedModelUrl } });
+    } catch (err) {
+      if (savedModelUrl) await safeDeleteUploadedFile(savedModelUrl);
+      next(err);
+    }
+  }
+);
+
+/**
+ * DELETE /api/admin/cars/:id/model
+ */
+adminRouter.delete('/cars/:id/model', async (req, res, next) => {
+  try {
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+    const oldModelUrl = car.modelGlbUrl;
+    await prisma.car.update({
+      where: { id: car.id },
+      data: { modelGlbUrl: null },
+    });
+    await safeDeleteUploadedFile(oldModelUrl);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * GET /api/admin/enquiries
  * Query: filter=all|new|contacted, type, page, limit
  */
@@ -627,6 +989,326 @@ adminRouter.patch('/enquiries/:id', async (req, res, next) => {
     });
 
     res.json({ data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/admin/cars/:id/spin-frames
+ * Multi-upload walkaround frames sorted naturally by filename (up to 48 frames).
+ */
+adminRouter.post(
+  '/cars/:id/spin-frames',
+  spinFrameUpload.array('frames', 48),
+  async (req, res, next) => {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const carId = String(req.params.id);
+    const savedFrames: Array<{ url: string; urlSmall: string }> = [];
+
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: carId },
+        include: { spinFrames: { orderBy: { index: 'asc' } } },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (files.length === 0) {
+        throw new HttpError(
+          400,
+          'Please attach walkaround images in field "frames"'
+        );
+      }
+
+      const mode = String(req.query.mode ?? req.body?.mode ?? 'replace');
+      const sortedFiles = [...files].sort((a, b) =>
+        a.originalname.localeCompare(b.originalname, undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+      );
+
+      for (const file of sortedFiles) {
+        savedFrames.push(await processAndSaveSpinFrame(file.buffer));
+      }
+
+      if (mode === 'append') {
+        const startIdx =
+          car.spinFrames.length > 0
+            ? Math.max(...car.spinFrames.map((f) => f.index)) + 1
+            : 0;
+        const created = await prisma.$transaction(async (tx) => {
+          const rows = await Promise.all(
+            savedFrames.map((f, idx) =>
+              tx.carSpinFrame.create({
+                data: {
+                  carId: car.id,
+                  index: startIdx + idx,
+                  url: f.url,
+                  urlSmall: f.urlSmall,
+                },
+              })
+            )
+          );
+          await tx.car.update({
+            where: { id: car.id },
+            data: { spinFrameCount: car.spinFrames.length + rows.length },
+          });
+          return rows;
+        });
+        res.status(201).json({ data: created });
+        return;
+      }
+
+      const oldFrames = car.spinFrames;
+      const created = await prisma.$transaction(async (tx) => {
+        await tx.carSpinFrame.deleteMany({ where: { carId: car.id } });
+        const rows = await Promise.all(
+          savedFrames.map((f, idx) =>
+            tx.carSpinFrame.create({
+              data: {
+                carId: car.id,
+                index: idx,
+                url: f.url,
+                urlSmall: f.urlSmall,
+              },
+            })
+          )
+        );
+        await tx.car.update({
+          where: { id: car.id },
+          data: { spinFrameCount: rows.length, spinVideoUrl: null },
+        });
+        return rows;
+      });
+
+      await Promise.all([
+        ...oldFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ]),
+        safeDeleteUploadedFile(car.spinVideoUrl),
+      ]);
+
+      res.status(201).json({ data: created });
+    } catch (err) {
+      await Promise.all(
+        savedFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ])
+      );
+      next(err);
+    }
+  }
+);
+
+/**
+ * PATCH /api/admin/cars/:id/spin-frames/order
+ */
+adminRouter.patch('/cars/:id/spin-frames/order', async (req, res, next) => {
+  try {
+    const { frameIds } = reorderSpinFramesSchema.parse(req.body);
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+      include: { spinFrames: true },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+
+    const existingIds = new Set(car.spinFrames.map((f) => f.id));
+    const uniqueIncoming = new Set(frameIds);
+    if (
+      uniqueIncoming.size !== existingIds.size ||
+      frameIds.length !== existingIds.size ||
+      frameIds.some((id) => !existingIds.has(id))
+    ) {
+      throw new HttpError(
+        400,
+        'frameIds must contain every spin frame ID belonging to this car exactly once'
+      );
+    }
+
+    await prisma.$transaction(
+      frameIds.map((id, index) =>
+        prisma.carSpinFrame.update({
+          where: { id },
+          data: { index },
+        })
+      )
+    );
+
+    const updated = await prisma.carSpinFrame.findMany({
+      where: { carId: car.id },
+      orderBy: { index: 'asc' },
+    });
+    res.json({ data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/admin/cars/:id/spin-frames
+ */
+adminRouter.delete('/cars/:id/spin-frames', async (req, res, next) => {
+  try {
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+      include: { spinFrames: true },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+
+    await prisma.$transaction([
+      prisma.carSpinFrame.deleteMany({ where: { carId: car.id } }),
+      prisma.car.update({
+        where: { id: car.id },
+        data: { spinFrameCount: 0, spinVideoUrl: null },
+      }),
+    ]);
+
+    await Promise.all([
+      ...car.spinFrames.flatMap((f) => [
+        safeDeleteUploadedFile(f.url),
+        safeDeleteUploadedFile(f.urlSmall),
+      ]),
+      safeDeleteUploadedFile(car.spinVideoUrl),
+    ]);
+
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * POST /api/admin/cars/:id/spin-video
+ * Converts an uploaded 360° walkaround video into 36 WebP spin frames via ffmpeg.
+ */
+adminRouter.post(
+  '/cars/:id/spin-video',
+  spinVideoUpload.single('video'),
+  async (req, res, next) => {
+    const carId = String(req.params.id);
+    const savedFrames: Array<{ url: string; urlSmall: string }> = [];
+
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: carId },
+        include: { spinFrames: true },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (!req.file) {
+        throw new HttpError(400, 'Please attach a video file in field "video"');
+      }
+
+      const extracted = await extractSpinFramesFromVideo(req.file.buffer);
+      savedFrames.push(...extracted);
+
+      const oldFrames = car.spinFrames;
+      const created = await prisma.$transaction(async (tx) => {
+        await tx.carSpinFrame.deleteMany({ where: { carId: car.id } });
+        const rows = await Promise.all(
+          extracted.map((f, idx) =>
+            tx.carSpinFrame.create({
+              data: {
+                carId: car.id,
+                index: idx,
+                url: f.url,
+                urlSmall: f.urlSmall,
+              },
+            })
+          )
+        );
+        await tx.car.update({
+          where: { id: car.id },
+          data: { spinFrameCount: rows.length, spinVideoUrl: null },
+        });
+        return rows;
+      });
+
+      await Promise.all([
+        ...oldFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ]),
+        safeDeleteUploadedFile(car.spinVideoUrl),
+      ]);
+
+      res.status(201).json({ data: created, spinFrameCount: created.length });
+    } catch (err) {
+      await Promise.all(
+        savedFrames.flatMap((f) => [
+          safeDeleteUploadedFile(f.url),
+          safeDeleteUploadedFile(f.urlSmall),
+        ])
+      );
+      next(err);
+    }
+  }
+);
+
+/**
+ * POST /api/admin/cars/:id/model
+ * Uploads and validates a .glb 3D model up to 50 MB (magic byte check).
+ */
+adminRouter.post(
+  '/cars/:id/model',
+  modelGlbUpload.single('model'),
+  async (req, res, next) => {
+    let savedModelUrl: string | null = null;
+    try {
+      const car = await prisma.car.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!car) {
+        throw new HttpError(404, 'Car not found');
+      }
+      if (!req.file) {
+        throw new HttpError(400, 'Please attach a .glb file in field "model"');
+      }
+
+      savedModelUrl = await validateAndSaveGlbModel(req.file.buffer);
+      const oldModelUrl = car.modelGlbUrl;
+
+      await prisma.car.update({
+        where: { id: car.id },
+        data: { modelGlbUrl: savedModelUrl },
+      });
+
+      await safeDeleteUploadedFile(oldModelUrl);
+      res.status(201).json({ data: { modelGlbUrl: savedModelUrl } });
+    } catch (err) {
+      if (savedModelUrl) await safeDeleteUploadedFile(savedModelUrl);
+      next(err);
+    }
+  }
+);
+
+/**
+ * DELETE /api/admin/cars/:id/model
+ */
+adminRouter.delete('/cars/:id/model', async (req, res, next) => {
+  try {
+    const car = await prisma.car.findUnique({
+      where: { id: req.params.id },
+    });
+    if (!car) {
+      throw new HttpError(404, 'Car not found');
+    }
+    const oldModelUrl = car.modelGlbUrl;
+    await prisma.car.update({
+      where: { id: car.id },
+      data: { modelGlbUrl: null },
+    });
+    await safeDeleteUploadedFile(oldModelUrl);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

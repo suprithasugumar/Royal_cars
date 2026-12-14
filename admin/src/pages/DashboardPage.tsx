@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Car as CarIcon,
@@ -28,6 +29,32 @@ import {
 
 const CUSTOMER_SITE_URL =
   (import.meta.env.VITE_WEB_URL as string | undefined) || 'http://localhost:5173';
+
+function useAnimatedCount(target: number | undefined, loading: boolean): string | number {
+  const prefersReduced = useReducedMotion();
+  const [display, setDisplay] = React.useState(0);
+
+  React.useEffect(() => {
+    if (loading || target == null) return;
+    if (prefersReduced || target === 0) {
+      setDisplay(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const duration = 520;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(target * eased));
+      if (progress < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [loading, target, prefersReduced]);
+
+  return loading ? '—' : display;
+}
 
 function formatRelativeTime(isoDate: string): string {
   const diffMs = Date.now() - new Date(isoDate).getTime();
@@ -67,6 +94,11 @@ export const DashboardPage: React.FC = () => {
     year: 'numeric',
   });
 
+  const totalCarsAnimated = useAnimatedCount(stats?.totalCars, statsLoading);
+  const availableCarsAnimated = useAnimatedCount(stats?.availableCars, statsLoading);
+  const soldCarsAnimated = useAnimatedCount(stats?.soldCars, statsLoading);
+  const newEnquiriesAnimated = useAnimatedCount(stats?.newEnquiries, statsLoading);
+
   return (
     <div className="rc-container-admin py-6 flex flex-col gap-6">
       <div>
@@ -78,33 +110,57 @@ export const DashboardPage: React.FC = () => {
       {/* 4 KPI StatCards: 2x2 mobile, 4 in one row from md+ */}
       <section aria-label="Showroom KPI summary">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">
-          <StatCard
-            label="Total Cars"
-            value={statsLoading ? '—' : (stats?.totalCars ?? 0)}
-            icon={<CarIcon className="h-4 w-4" />}
-            tone="primary"
-          />
-          <StatCard
-            label="Available"
-            value={statsLoading ? '—' : (stats?.availableCars ?? 0)}
-            icon={<CheckCircle2 className="h-4 w-4" />}
-            tone="success"
-          />
-          <StatCard
-            label="Sold"
-            value={statsLoading ? '—' : (stats?.soldCars ?? 0)}
-            icon={<Tag className="h-4 w-4" />}
-            tone="danger"
-          />
-          <StatCard
-            label="New Enquiries"
-            value={statsLoading ? '—' : (stats?.newEnquiries ?? 0)}
-            icon={<MessageSquare className="h-4 w-4" />}
-            tone="gold"
-            subtitle={
-              stats ? `${stats.totalEnquiries} total received` : undefined
-            }
-          />
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0 }}
+          >
+            <StatCard
+              label="Total Cars"
+              value={totalCarsAnimated}
+              icon={<CarIcon className="h-4 w-4" />}
+              tone="primary"
+            />
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0.05 }}
+          >
+            <StatCard
+              label="Available"
+              value={availableCarsAnimated}
+              icon={<CheckCircle2 className="h-4 w-4" />}
+              tone="success"
+            />
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0.1 }}
+          >
+            <StatCard
+              label="Sold"
+              value={soldCarsAnimated}
+              icon={<Tag className="h-4 w-4" />}
+              tone="danger"
+            />
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, delay: 0.15 }}
+          >
+            <StatCard
+              label="New Enquiries"
+              value={newEnquiriesAnimated}
+              icon={<MessageSquare className="h-4 w-4" />}
+              tone="gold"
+              subtitle={
+                stats ? `${stats.totalEnquiries} total received` : undefined
+              }
+            />
+          </motion.div>
         </div>
       </section>
 

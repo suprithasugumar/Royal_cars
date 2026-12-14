@@ -1,14 +1,24 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 import bcrypt from 'bcryptjs';
+import rawFfmpeg from 'ffmpeg-static';
 import sharp from 'sharp';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
 import { safeDeleteUploadedFile } from '../middleware/upload.js';
+
+const execFileAsync = promisify(execFile);
+const ffmpegBin =
+  typeof rawFfmpeg === 'string'
+    ? rawFfmpeg
+    : (rawFfmpeg as unknown as { default?: string })?.default ?? null;
 
 interface CarDto {
   id: string;
@@ -42,11 +52,19 @@ before(async () => {
 
 after(async () => {
   if (createdCarId) {
-    const photos = await prisma.carPhoto.findMany({ where: { carId: createdCarId } });
+    const [photos, spinFrames, car] = await Promise.all([
+      prisma.carPhoto.findMany({ where: { carId: createdCarId } }),
+      prisma.carSpinFrame.findMany({ where: { carId: createdCarId } }),
+      prisma.car.findUnique({ where: { id: createdCarId }, select: { modelGlbUrl: true } }),
+    ]);
     await prisma.car.deleteMany({ where: { id: createdCarId } });
     for (const p of photos) {
       await safeDeleteUploadedFile(p.url);
     }
+    for (const sf of spinFrames) {
+      await safeDeleteUploadedFile(sf.url);
+    }
+    await safeDeleteUploadedFile(car?.modelGlbUrl);
   }
   if (createdEnquiryIds.length > 0) {
     await prisma.enquiry.deleteMany({ where: { id: { in: createdEnquiryIds } } });
@@ -88,7 +106,9 @@ test('Public GET /api/cars covers every filter, sort, pagination, and SQL-inject
   assert.ok((marutiRes.body.data as CarDto[]).length >= 2);
 
   const cngRes = await request(app).get('/api/cars?fuel=CNG').expect(200);
-  assert.ok((cngRes.body.data as CarDto[]).every((c) => c.fuelType === 'CNG'));
+  const cngData = cngRes.body.data as CarDto[];
+  assert.ok(cngData.length >= 2);
+  assert.ok(cngData.every((c) => c.fuelType.includes('CNG')));
 
   const featuredRes = await request(app).get('/api/cars?featured=true').expect(200);
   assert.ok((featuredRes.body.data as CarDto[]).every((c) => c.featured === true));
@@ -136,17 +156,41 @@ test('Public GET /api/cars covers every filter, sort, pagination, and SQL-inject
     prices,
     [...prices].sort((a, b) => a - b)
   );
+
+  // Petrol + CNG exact match and partial Petrol / CNG containment match
+  const petrolCngRes = await request(app)
+    .get(`/api/cars?fuel=${encodeURIComponent('Petrol+CNG')}&limit=20`)
+    .expect(200);
+  const petrolCngCars = petrolCngRes.body.data as CarDto[];
+  assert.ok(petrolCngCars.length >= 2, 'Should have at least 2 seeded Petrol+CNG cars');
+  assert.ok(petrolCngCars.every((c) => c.fuelType === 'Petrol+CNG'));
+
+  const petrolMatches = (
+    await request(app).get('/api/cars?fuel=Petrol&limit=20').expect(200)
+  ).body.data as CarDto[];
+  assert.ok(petrolMatches.some((c) => c.fuelType === 'Petrol+CNG'));
+
+  const cngMatches = (
+    await request(app).get('/api/cars?fuel=CNG&limit=20').expect(200)
+  ).body.data as CarDto[];
+  assert.ok(cngMatches.some((c) => c.fuelType === 'Petrol+CNG'));
+  assert.ok(cngMatches.every((c) => c.fuelType.includes('CNG')));
 });
 
-test('GET /api/cars/:id returns car, ordered photos, 2-4 similar cars, and 404 for missing id', async () => {
+test('GET /api/cars/:id returns car, ordered photos, spinFrames, 2-4 similar cars, and 404 for missing id', async () => {
   await request(app).get('/api/cars/nonexistent-car-id-999').expect(404);
 
-  const listRes = await request(app).get('/api/cars?limit=1').expect(200);
-  const firstId = (listRes.body.data as CarDto[])[0].id;
+  const listRes = await request(app).get('/api/cars?featured=true&limit=6').expect(200);
+  const dzire = (listRes.body.data as CarDto[]).find((c) => c.model.includes('Dzire'));
+  const targetId = dzire ? dzire.id : (listRes.body.data as CarDto[])[0].id;
 
-  const detailRes = await request(app).get(`/api/cars/${firstId}`).expect(200);
-  assert.equal(detailRes.body.data.id, firstId);
+  const detailRes = await request(app).get(`/api/cars/${targetId}`).expect(200);
+  assert.equal(detailRes.body.data.id, targetId);
   assert.ok(detailRes.body.data.photos.length >= 1);
+  if (dzire) {
+    assert.equal(detailRes.body.data.spinFrames.length, 36);
+    assert.equal(detailRes.body.data.spinFrameCount, 36);
+  }
   assert.ok(
     detailRes.body.similarCars.length >= 2 &&
       detailRes.body.similarCars.length <= 4
@@ -529,4 +573,140 @@ test('11th rapid public POST is rate-limited (429)', async () => {
   if (tempIds.length > 0) {
     await prisma.enquiry.deleteMany({ where: { id: { in: tempIds } } });
   }
+});
+
+test('Admin Petrol+CNG CRUD, 360 spin frames, video extraction, and GLB model endpoints work end-to-end', async () => {
+  const adminAgent = request.agent(app);
+  await adminAgent
+    .post('/api/auth/login')
+    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!' })
+    .expect(200);
+
+  // Create a Petrol + CNG car
+  const createRes = await adminAgent
+    .post('/api/admin/cars')
+    .send({
+      title: '2023 Maruti Ertiga Tour M CNG',
+      brand: 'Maruti Suzuki',
+      model: 'Ertiga Tour M',
+      year: 2023,
+      price: 945000,
+      kmDriven: 18500,
+      fuelType: 'Petrol + CNG',
+      transmission: 'Manual',
+      owners: '1st',
+      registrationNumber: 'TN 05 ZX 7788',
+      fcValidTill: 'Oct 2027',
+      permitValidTill: 'Oct 2028',
+      insuranceValidTill: 'Dec 2026',
+      description: 'Factory fitted S-CNG T-Board cab.',
+      status: 'AVAILABLE',
+    })
+    .expect(201);
+
+  const testCarId = createRes.body.data.id as string;
+  assert.equal(createRes.body.data.fuelType, 'Petrol+CNG');
+
+  // Filter admin cars by fuel=Petrol+CNG
+  const adminFuelRes = await adminAgent
+    .get(`/api/admin/cars?fuel=${encodeURIComponent('Petrol+CNG')}`)
+    .expect(200);
+  assert.ok((adminFuelRes.body.data as CarDto[]).some((c) => c.id === testCarId));
+
+  // Upload 2 spin frames
+  const spinImg = await sharp({
+    create: {
+      width: 160,
+      height: 120,
+      channels: 3,
+      background: { r: 255, g: 200, b: 63 },
+    },
+  })
+    .png()
+    .toBuffer();
+
+  const spinUploadRes = await adminAgent
+    .post(`/api/admin/cars/${testCarId}/spin-frames`)
+    .attach('frames', spinImg, { filename: 'frame-01.png', contentType: 'image/png' })
+    .attach('frames', spinImg, { filename: 'frame-02.png', contentType: 'image/png' })
+    .expect(201);
+
+  const uploadedFrames = spinUploadRes.body.data as Array<{
+    id: string;
+    index: number;
+    url: string;
+    urlSmall: string;
+  }>;
+  assert.equal(uploadedFrames.length, 2);
+  assert.match(uploadedFrames[0].url, /-1600w\.webp$/);
+  assert.match(uploadedFrames[0].urlSmall, /-800w\.webp$/);
+
+  // Reorder spin frames
+  const reorderSpinRes = await adminAgent
+    .patch(`/api/admin/cars/${testCarId}/spin-frames/order`)
+    .send({ frameIds: [uploadedFrames[1].id, uploadedFrames[0].id] })
+    .expect(200);
+  assert.equal(reorderSpinRes.body.data[0].id, uploadedFrames[1].id);
+  assert.equal(reorderSpinRes.body.data[0].index, 0);
+
+  // Synthesize tiny 1s MP4 using ffmpeg-static and verify walkaround video extraction -> 36 frames
+  if (ffmpegBin && fs.existsSync(ffmpegBin)) {
+    const tmpMp4 = path.join(os.tmpdir(), `rc-test-spin-${Date.now()}.mp4`);
+    try {
+      await execFileAsync(ffmpegBin, [
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=0x002046:s=320x240:r=12:d=1.2',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        tmpMp4,
+      ]);
+      const mp4Buffer = fs.readFileSync(tmpMp4);
+      const videoRes = await adminAgent
+        .post(`/api/admin/cars/${testCarId}/spin-video`)
+        .attach('video', mp4Buffer, { filename: 'walkaround.mp4', contentType: 'video/mp4' })
+        .expect(201);
+      assert.equal((videoRes.body.data as unknown[]).length, 36);
+    } finally {
+      if (fs.existsSync(tmpMp4)) fs.unlinkSync(tmpMp4);
+    }
+  }
+
+  // Reject invalid non-GLB binary file
+  await adminAgent
+    .post(`/api/admin/cars/${testCarId}/model`)
+    .attach('model', Buffer.from('NOT-A-GLB-FILE-HEADER'), {
+      filename: 'fake.glb',
+      contentType: 'model/gltf-binary',
+    })
+    .expect(400);
+
+  // Upload valid GLB v2 binary buffer (glTF magic 0x46546C67, version 2, length 12)
+  const validGlb = Buffer.alloc(12);
+  validGlb.write('glTF', 0, 'ascii');
+  validGlb.writeUInt32LE(2, 4);
+  validGlb.writeUInt32LE(12, 8);
+  const glbRes = await adminAgent
+    .post(`/api/admin/cars/${testCarId}/model`)
+    .attach('model', validGlb, {
+      filename: 'car.glb',
+      contentType: 'model/gltf-binary',
+    })
+    .expect(201);
+  assert.match(glbRes.body.data.modelGlbUrl, /^\/uploads\/.*\.glb$/);
+
+  // Verify public GET /api/cars/:id returns spinFrames and modelGlbUrl
+  const publicCarRes = await request(app).get(`/api/cars/${testCarId}`).expect(200);
+  assert.equal(publicCarRes.body.data.modelGlbUrl, glbRes.body.data.modelGlbUrl);
+  assert.ok(publicCarRes.body.data.spinFrames.length >= 2);
+
+  // Clean up spin frames, model, and test car
+  await adminAgent.delete(`/api/admin/cars/${testCarId}/spin-frames`).expect(200);
+  await adminAgent.delete(`/api/admin/cars/${testCarId}/model`).expect(200);
+  await adminAgent.delete(`/api/admin/cars/${testCarId}`).expect(200);
+  await adminAgent.post('/api/auth/logout').expect(200);
 });

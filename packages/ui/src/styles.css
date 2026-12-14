@@ -206,3 +206,243 @@
 .rc-scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
+/* Circular reveal transition for ThemeToggle when browser supports View Transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: rc-theme-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rc-theme-reveal {
+  from {
+    clip-path: circle(0% at var(--rc-reveal-x, 92%) var(--rc-reveal-y, 32px));
+  }
+  to {
+    clip-path: circle(150% at var(--rc-reveal-x, 92%) var(--rc-reveal-y, 32px));
+  }
+}
+
+/* Keyframes for subtle GPU-only motion (paused under prefers-reduced-motion) */
+@keyframes rc-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes rc-whatsapp-pulse {
+  0%, 84%, 100% {
+    transform: scale(1);
+    box-shadow: 0 8px 24px -4px rgb(0 32 70 / 0.16);
+  }
+  90% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgb(11 122 103 / 0.22);
+  }
+}
+
+@keyframes rc-phone-ring {
+  0%, 80%, 100% {
+    transform: rotate(0deg);
+  }
+  84% {
+    transform: rotate(-14deg);
+  }
+  88% {
+    transform: rotate(14deg);
+  }
+  92% {
+    transform: rotate(-10deg);
+  }
+  96% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes rc-ripple {
+  0% {
+    transform: scale(0);
+    opacity: 0.38;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+@keyframes rc-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.rc-animate-marquee {
+  animation: rc-marquee 26s linear infinite;
+}
+
+.rc-marquee-group:hover .rc-animate-marquee {
+  animation-play-state: paused;
+}
+
+.rc-animate-whatsapp-pulse {
+  animation: rc-whatsapp-pulse 8s ease-in-out infinite;
+}
+
+.rc-animate-phone-ring {
+  animation: rc-phone-ring 5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes rc-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rc-badge-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(255 200 63 / 0.45);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 6px rgb(255 200 63 / 0);
+  }
+}
+
+@keyframes rc-word-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rc-hero-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes rc-glow-drift {
+  0%, 100% {
+    transform: translate3d(-10%, 0, 0) rotate(12deg);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate3d(14%, 0, 0) rotate(12deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes rc-hint-nudge {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  35% {
+    transform: translate3d(-50%, -4px, 0);
+  }
+  65% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.rc-hint-nudge {
+  animation: rc-hint-nudge 1.6s ease-in-out 2;
+}
+
+@keyframes rc-hero-drive {
+  0% {
+    opacity: 1;
+    transform: translate3d(-44px, 0, 0);
+  }
+  75% {
+    transform: translate3d(4px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.rc-hero-drive {
+  animation: rc-hero-drive 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rc-glow-drift {
+  animation: rc-glow-drift 15s ease-in-out infinite;
+}
+
+.rc-word-rise {
+  animation: rc-word-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rc-hero-float {
+  animation: rc-hero-float 4.5s ease-in-out infinite;
+}
+
+.rc-toast-in {
+  animation: rc-toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rc-badge-pulse {
+  animation: rc-badge-pulse 2.4s ease-in-out infinite;
+}
+
+.rc-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.rc-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 100%
+  );
+  animation: rc-shimmer 1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-animate-marquee,
+  .rc-animate-whatsapp-pulse,
+  .rc-animate-phone-ring,
+  .rc-shimmer::after,
+  .rc-toast-in,
+  .rc-badge-pulse,
+  .rc-word-rise,
+  .rc-hero-float,
+  .rc-glow-drift,
+  .rc-hint-nudge,
+  .rc-hero-drive {
+    animation: none !important;
+  }
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

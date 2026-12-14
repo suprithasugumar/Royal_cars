@@ -1,4 +1,10 @@
-export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Diesel+CNG' | 'Electric';
+export type FuelType =
+  | 'Petrol'
+  | 'Diesel'
+  | 'CNG'
+  | 'Diesel+CNG'
+  | 'Petrol+CNG'
+  | 'Electric';
 export type Transmission = 'Manual' | 'Automatic';
 export type BoardType = 'T_BOARD';
 export type OwnersOption = '1st' | '2nd' | '3rd';
@@ -19,6 +25,14 @@ export interface CarPhoto {
   carId: string;
   url: string;
   position: number;
+}
+
+export interface CarSpinFrame {
+  id: string;
+  carId: string;
+  index: number;
+  url: string;
+  urlSmall: string;
 }
 
 export interface Car {
@@ -43,9 +57,13 @@ export interface Car {
   featured: boolean;
   status: CarStatus;
   soldAt: string | null;
+  spinFrameCount?: number;
+  modelGlbUrl?: string | null;
+  spinVideoUrl?: string | null;
   createdAt: string;
   updatedAt: string;
   photos: CarPhoto[];
+  spinFrames?: CarSpinFrame[];
 }
 
 export interface SellRequestDetail {

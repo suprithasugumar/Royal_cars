@@ -39,7 +39,7 @@ export const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
       role="status"
       aria-live="polite"
       className={cn(
-        'pointer-events-auto flex items-start gap-2.5 rounded-card border p-3 shadow-toast w-full',
+        'pointer-events-auto rc-toast-in flex items-start gap-2.5 rounded-card border p-3 shadow-toast w-full',
         toneClasses[tone]
       )}
     >

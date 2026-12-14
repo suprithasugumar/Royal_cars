@@ -55,19 +55,38 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       className,
       children,
       type = 'button',
+      onClick,
       ...props
     },
     ref
   ) => {
     const isDisabled = disabled || loading;
+    const [ripples, setRipples] = React.useState<
+      Array<{ id: number; x: number; y: number }>
+    >([]);
+
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!isDisabled) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const id = Date.now() + Math.random();
+        const x = rect.width ? e.clientX - rect.left : rect.width / 2;
+        const y = rect.height ? e.clientY - rect.top : rect.height / 2;
+        setRipples((prev) => [...prev.slice(-2), { id, x, y }]);
+        window.setTimeout(() => {
+          setRipples((prev) => prev.filter((r) => r.id !== id));
+        }, 550);
+      }
+      onClick?.(e);
+    };
 
     return (
       <button
         ref={ref}
         type={type}
         disabled={isDisabled}
+        onClick={handleClick}
         className={cn(
-          'inline-flex items-center justify-center rounded-btn font-sans font-medium transition-all duration-150',
+          'relative overflow-hidden inline-flex items-center justify-center rounded-btn font-sans font-medium transition-all duration-150',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
           'disabled:opacity-50 disabled:pointer-events-none select-none',
           variantClasses[variant],
@@ -90,6 +109,20 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             {rightIcon}
           </span>
         ) : null}
+        {ripples.map((rp) => (
+          <span
+            key={rp.id}
+            aria-hidden="true"
+            style={{
+              left: rp.x - 16,
+              top: rp.y - 16,
+              width: 32,
+              height: 32,
+              animation: 'rc-ripple 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
+            }}
+            className="pointer-events-none absolute rounded-pill bg-current opacity-30"
+          />
+        ))}
       </button>
     );
   }

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import {
+  ArrowUp,
   Car as CarIcon,
   Clock,
   Menu,
@@ -16,8 +18,13 @@ import {
   buildTelHref,
   buildWhatsAppHref,
 } from '../lib/formatters';
+import { useCarPopup } from './CarPopupContext';
 import { MapPreviewCard } from './MapPreviewCard';
 import { useShowroom } from './ShowroomContext';
+
+const LazyCarDetailModal = React.lazy(() =>
+  import('./CarDetailModal').then((m) => ({ default: m.CarDetailModal }))
+);
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -28,8 +35,33 @@ const NAV_LINKS = [
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { settings, whatsAppCarName, hasBottomBar } = useShowroom();
+  const { activeCarId, carListIds, switchCarInPopup, closeCarPopup } = useCarPopup();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
+  const [showBackToTop, setShowBackToTop] = React.useState(false);
   const location = useLocation();
+  const reducedMotion = Boolean(useReducedMotion());
+  const scrollBarRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      setShowBackToTop(y > 380);
+      if (scrollBarRef.current) {
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress =
+          !reducedMotion && docHeight > 0
+            ? Math.min(1, Math.max(0, y / docHeight))
+            : 0;
+        scrollBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [reducedMotion]);
 
   React.useEffect(() => {
     setDrawerOpen(false);
@@ -46,6 +78,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const telHref = buildTelHref(settings.phone);
   const mapsHref = buildGoogleMapsHref(settings.mapUrl);
+  const isCarRouteOpen = Boolean(activeCarId) || /^\/cars\/[^/]+/.test(location.pathname);
   const whatsAppMessage = whatsAppCarName
     ? `Hi Royal Cars Kolathur, I'm interested in the ${whatsAppCarName}. Is it still available?`
     : `Hi Royal Cars Kolathur, I'm looking for a T-Board car and would like to speak with your team.`;
@@ -53,9 +86,27 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-on-surface">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-card/95 backdrop-blur-md rc-safe-top">
-        <div className="rc-container h-16 lg:h-[72px] flex items-center justify-between gap-3 lg:gap-6">
+      {/* Sticky Top Header (shrinks & deepens blur on scroll, thin gold scroll progress bar at top) */}
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b border-outline-variant transition-all duration-200 rc-safe-top',
+          scrolled
+            ? 'bg-surface-card/90 backdrop-blur-lg shadow-card'
+            : 'bg-surface-card/95 backdrop-blur-md'
+        )}
+      >
+        <div
+          ref={scrollBarRef}
+          aria-hidden="true"
+          style={{ transform: 'scaleX(0)' }}
+          className="h-[2.5px] w-full origin-left bg-[#FFC83F] transition-transform duration-75"
+        />
+        <div
+          className={cn(
+            'rc-container flex items-center justify-between gap-3 lg:gap-6 transition-[height] duration-200',
+            scrolled ? 'h-14 lg:h-16' : 'h-16 lg:h-[72px]'
+          )}
+        >
           <Link
             to="/"
             className="flex items-center gap-2.5 lg:gap-3 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container rounded-btn"
@@ -115,7 +166,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <Button
                 variant="gold"
                 size="sm"
-                leftIcon={<Phone className="h-3.5 w-3.5" />}
+                leftIcon={<Phone className="h-3.5 w-3.5 rc-animate-phone-ring" />}
                 className="min-h-[44px] px-3.5 lg:px-4"
               >
                 Call Now
@@ -258,9 +309,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </footer>
 
-      {/* Floating Teal WhatsApp Button (hidden on Car Detail where dedicated Call/WhatsApp bar & card are shown) */}
-      {!hasBottomBar && (
-        <aside aria-label="Quick WhatsApp contact">
+      {/* Floating Back-to-Top + Teal WhatsApp Button (hidden on Car Detail where dedicated Call/WhatsApp bar & card are shown) */}
+      {!hasBottomBar && !isCarRouteOpen && (
+        <aside aria-label="Quick page actions">
+          <AnimatePresence>
+            {showBackToTop && (
+              <m.button
+                type="button"
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
+                aria-label="Back to top"
+                title="Back to top"
+                className={cn(
+                  'fixed right-4 lg:right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-pill border border-outline-variant bg-surface-card/95 text-primary shadow-card hover:bg-surface-container backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container',
+                  'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-20'
+                )}
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </m.button>
+            )}
+          </AnimatePresence>
+
           <a
             href={whatsAppHref}
             target="_blank"
@@ -268,7 +340,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             aria-label="Chat on WhatsApp with Royal Cars"
             className={cn(
               'fixed right-4 lg:right-6 z-40 inline-flex items-center justify-center gap-2 rounded-pill bg-whatsapp text-white shadow-toast transition-transform hover:brightness-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container',
-              'h-12 w-12 md:h-11 md:w-auto md:px-4 text-sm font-semibold',
+              'rc-animate-whatsapp-pulse h-12 w-12 md:h-11 md:w-auto md:px-4 text-sm font-semibold',
               'bottom-[calc(1.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
             )}
           >
@@ -276,6 +348,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <span className="hidden md:inline">WhatsApp</span>
           </a>
         </aside>
+      )}
+
+      {/* Global Car Detail Pop-up via history.pushState */}
+      {activeCarId && (
+        <React.Suspense fallback={null}>
+          <LazyCarDetailModal
+            carId={activeCarId}
+            carListIds={carListIds}
+            onClose={closeCarPopup}
+            onSelectCar={switchCarInPopup}
+            updateSeoMeta={false}
+          />
+        </React.Suspense>
       )}
 
       {/* Mobile Slide-over Navigation Drawer (<768px) */}

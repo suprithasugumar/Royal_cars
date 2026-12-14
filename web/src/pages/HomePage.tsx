@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { m, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   BadgeCheck,
@@ -9,11 +10,19 @@ import {
   Handshake,
   Search,
   ShieldCheck,
-  Star,
   Wrench,
 } from 'lucide-react';
 import { BUSINESS_INFO, Button, Card, Select } from '@royal-cars/ui';
 import { CarCard } from '../components/CarCard';
+import {
+  BrandMarquee,
+  InspectionGaugeCard,
+  JustAddedTicker,
+  RoadLineDivider,
+  TestimonialsCarousel,
+  TrustStatsCounters,
+  WordRevealHeading,
+} from '../components/HomeDynamics';
 import { useShowroom } from '../components/ShowroomContext';
 import { BrandGridSkeleton, CarCardSkeleton } from '../components/Skeletons';
 import { fetchBrands, fetchCars, resolveAssetUrl } from '../lib/api';
@@ -32,6 +41,7 @@ const FUEL_OPTIONS = [
   { label: 'Diesel', value: 'Diesel' },
   { label: 'CNG', value: 'CNG' },
   { label: 'Diesel + CNG', value: 'Diesel+CNG' },
+  { label: 'Petrol + CNG', value: 'Petrol+CNG' },
   { label: 'Electric', value: 'Electric' },
 ];
 
@@ -86,6 +96,7 @@ const TESTIMONIALS = [
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const { settings } = useShowroom();
+  const reducedMotion = Boolean(useReducedMotion());
 
   const [brand, setBrand] = React.useState('');
   const [budget, setBudget] = React.useState('');
@@ -100,6 +111,12 @@ export const HomePage: React.FC = () => {
   const { data: featuredRes, isLoading: featuredLoading } = useQuery({
     queryKey: ['cars', 'featured'],
     queryFn: () => fetchCars({ featured: true, status: 'AVAILABLE', limit: 8 }),
+    staleTime: 60 * 1000,
+  });
+
+  const { data: recentTickerRes } = useQuery({
+    queryKey: ['cars', 'just-added-ticker'],
+    queryFn: () => fetchCars({ status: 'AVAILABLE', sort: 'newest', limit: 6 }),
     staleTime: 60 * 1000,
   });
 
@@ -152,6 +169,7 @@ export const HomePage: React.FC = () => {
   };
 
   const featuredCars = featuredRes?.data ?? [];
+  const tickerCars = recentTickerRes?.data ?? featuredCars;
   const heroCarImage = resolveAssetUrl(
     featuredCars[0]?.photos?.[0]?.url || '/seed-images/dzire-tour-s.svg'
   );
@@ -166,19 +184,44 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-10 md:gap-12 pb-6">
+      {/* Live "Just Added" Stock Activity Strip */}
+      <JustAddedTicker cars={tickerCars} />
+
       {/* Hero + Responsive Search Card */}
       <section aria-label="Showroom introduction">
-        <div className="bg-[#002046] text-white pt-8 pb-12 md:py-12 xl:py-14">
-          <div className="rc-container grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#002046] via-[#042859] to-[#001836] text-white pt-8 pb-12 md:py-12 xl:py-14">
+          {/* Slow-moving gold ambient light streaks (compositor-only CSS keyframes) */}
+          {!reducedMotion && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(255,200,63,0.22) 0%, transparent 68%)',
+                }}
+                className="rc-glow-drift absolute -top-24 -left-16 h-64 w-[520px]"
+              />
+              <div
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, rgba(255,200,63,0.16) 0%, transparent 68%)',
+                  animationDelay: '-7s',
+                }}
+                className="rc-glow-drift absolute -bottom-24 right-0 h-56 w-[440px]"
+              />
+            </div>
+          )}
+
+          <div className="rc-container relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
             {/* Left Copy & CTAs */}
             <div className="md:col-span-7 xl:col-span-6 flex flex-col items-start">
               <span className="inline-flex items-center rounded-pill bg-[#FFC83F] px-3.5 py-1 text-xs font-bold text-[#261A00] tracking-tight mb-4">
                 {BUSINESS_INFO.tagline}
               </span>
 
-              <h1 className="font-display text-hero-fluid font-extrabold text-white">
-                Quality T-Board Cars You Can Put on the Road Today
-              </h1>
+              <WordRevealHeading
+                text="Quality T-Board Cars You Can Put on the Road Today"
+                className="font-display text-hero-fluid font-extrabold text-white"
+              />
 
               <p className="mt-3 text-body-fluid text-white/80 max-w-xl">
                 Handpicked yellow-board T-Board sedans and MUVs with active FC
@@ -186,13 +229,21 @@ export const HomePage: React.FC = () => {
                 {BUSINESS_INFO.addressLocality}.
               </p>
 
-              <div className="mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                <Link to="/cars" className="w-full sm:w-auto">
+              <div
+                className={
+                  reducedMotion
+                    ? 'mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto'
+                    : 'mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto rc-hero-float'
+                }
+              >
+                <Link to="/cars" className="w-full sm:w-auto group">
                   <Button
                     variant="gold"
                     fullWidth
                     size="lg"
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                    rightIcon={
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                    }
                     className="sm:px-6"
                   >
                     Browse Inventory
@@ -251,8 +302,14 @@ export const HomePage: React.FC = () => {
               </Card>
             </div>
 
-            {/* Desktop Large Hero Image Panel with Navy Gradient Overlay (≥1280px) */}
-            <div className="hidden xl:block xl:col-span-6">
+            {/* Desktop Large Hero Image Panel with Driving Entrance (≥1280px) */}
+            <div
+              className={
+                reducedMotion
+                  ? 'hidden xl:block xl:col-span-6'
+                  : 'hidden xl:block xl:col-span-6 rc-hero-drive'
+              }
+            >
               <div className="relative aspect-[4/3] w-full rounded-card overflow-hidden border border-white/15 shadow-toast bg-[#0D2B59]">
                 <img
                   src={heroCarImage}
@@ -328,6 +385,9 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      {/* Trust Milestones Animated Counters */}
+      <TrustStatsCounters />
+
       {/* Featured Cars in Kolathur */}
       <section className="rc-container flex flex-col gap-4" aria-labelledby="featured-heading">
         <div className="flex items-center justify-between gap-2">
@@ -360,8 +420,21 @@ export const HomePage: React.FC = () => {
           </div>
         ) : featuredCars.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
-            {featuredCars.map((car) => (
-              <CarCard key={car.id} car={car} />
+            {featuredCars.map((car, idx) => (
+              <m.div
+                key={car.id}
+                initial={reducedMotion ? undefined : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.28, delay: Math.min(idx * 0.05, 0.25) }}
+                className="h-full"
+              >
+                <CarCard
+                  car={car}
+                  contextIds={featuredCars.map((c) => c.id)}
+                  priority={idx < 2}
+                />
+              </m.div>
             ))}
           </div>
         ) : (
@@ -386,38 +459,43 @@ export const HomePage: React.FC = () => {
         {brandsLoading ? (
           <BrandGridSkeleton />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            {brands.map((item) => (
-              <Link
-                key={item.brand}
-                to={`/cars?brand=${encodeURIComponent(item.brand)}`}
-                className="group rounded-card border border-outline-variant bg-surface-card p-3.5 shadow-card hover:shadow-card-hover transition-shadow flex items-center justify-between gap-2 min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary"
-                    aria-hidden="true"
-                  >
-                    <CarIcon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-on-surface truncate">
-                      {item.brand}
-                    </p>
-                    <p className="text-[11px] text-on-surface-variant">
-                      {item.count} {item.count === 1 ? 'car' : 'cars'}
-                    </p>
+          <div className="flex flex-col gap-3">
+            <BrandMarquee brands={brands} />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              {brands.map((item) => (
+                <Link
+                  key={item.brand}
+                  to={`/cars?brand=${encodeURIComponent(item.brand)}`}
+                  className="group rounded-card border border-outline-variant bg-surface-card p-3.5 shadow-card hover:shadow-card-hover transition-shadow flex items-center justify-between gap-2 min-h-[68px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-own-board-bg text-primary"
+                      aria-hidden="true"
+                    >
+                      <CarIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-on-surface truncate">
+                        {item.brand}
+                      </p>
+                      <p className="text-[11px] text-on-surface-variant">
+                        {item.count} {item.count === 1 ? 'car' : 'cars'}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 text-outline shrink-0 group-hover:translate-x-0.5 transition-transform"
-                  aria-hidden="true"
-                />
-              </Link>
-            ))}
+                  <ChevronRight
+                    className="h-4 w-4 text-outline shrink-0 group-hover:translate-x-0.5 transition-transform"
+                    aria-hidden="true"
+                  />
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </section>
+
+      <RoadLineDivider />
 
       {/* Why Choose Royal Cars */}
       <section className="rc-container flex flex-col gap-4" aria-labelledby="why-heading">
@@ -428,30 +506,46 @@ export const HomePage: React.FC = () => {
           Why Choose Royal Cars
         </h2>
 
+        <InspectionGaugeCard />
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {WHY_CHOOSE_ITEMS.map((item) => {
+          {WHY_CHOOSE_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <Card key={item.title} padding="md" className="flex flex-col gap-2.5">
-                <span
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-btn bg-gold-tint text-secondary"
-                  aria-hidden="true"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="font-display text-base font-bold text-on-surface">
-                  {item.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                  {item.description}
-                </p>
-              </Card>
+              <m.div
+                key={item.title}
+                initial={reducedMotion ? undefined : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.26, delay: idx * 0.06 }}
+              >
+                <Card padding="md" className="flex flex-col gap-2.5 h-full">
+                  <m.span
+                    initial={reducedMotion ? undefined : { scale: 0.7 }}
+                    whileInView={{ scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 18, delay: idx * 0.06 }}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-btn bg-gold-tint text-secondary"
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </m.span>
+                  <h3 className="font-display text-base font-bold text-on-surface">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                    {item.description}
+                  </p>
+                </Card>
+              </m.div>
             );
           })}
         </div>
       </section>
 
-      {/* What Chennai Buyers Say */}
+      <RoadLineDivider />
+
+      {/* What Chennai Buyers Say (Auto-Playing Carousel) */}
       <section className="rc-container flex flex-col gap-4" aria-labelledby="reviews-heading">
         <h2
           id="reviews-heading"
@@ -460,34 +554,7 @@ export const HomePage: React.FC = () => {
           What Chennai Buyers Say
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {TESTIMONIALS.map((review) => (
-            <Card key={review.name} padding="md" className="flex flex-col justify-between gap-3">
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center gap-0.5" role="img" aria-label="5 out of 5 stars">
-                  {[0, 1, 2, 3, 4].map((starIdx) => (
-                    <Star
-                      key={starIdx}
-                      className="h-4 w-4 fill-[#FFC83F] text-[#D4A017]"
-                      aria-hidden="true"
-                    />
-                  ))}
-                </div>
-                <p className="text-sm text-on-surface leading-relaxed">
-                  &ldquo;{review.quote}&rdquo;
-                </p>
-              </div>
-              <div className="pt-2 border-t border-outline-variant/60">
-                <p className="font-display text-xs font-bold text-on-surface">
-                  {review.name}
-                </p>
-                <p className="text-[11px] text-on-surface-variant">
-                  {review.location}
-                </p>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <TestimonialsCarousel items={TESTIMONIALS} />
       </section>
 
       {/* Navy CTA Card */}

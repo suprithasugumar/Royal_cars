@@ -8,6 +8,7 @@ export interface DocumentMetaOptions {
   ogImage?: string;
   ogType?: 'website' | 'product';
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  enabled?: boolean;
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -28,8 +29,10 @@ export function useDocumentMeta({
   ogImage,
   ogType = 'website',
   jsonLd,
+  enabled = true,
 }: DocumentMetaOptions) {
   useEffect(() => {
+    if (!enabled) return;
     document.title = title;
     upsertMeta('name', 'description', description);
     upsertMeta('property', 'og:title', ogTitle ?? title);
@@ -52,5 +55,5 @@ export function useDocumentMeta({
     } else if (script) {
       script.remove();
     }
-  }, [title, description, ogTitle, ogDescription, ogImage, ogType, jsonLd]);
+  }, [title, description, ogTitle, ogDescription, ogImage, ogType, jsonLd, enabled]);
 }

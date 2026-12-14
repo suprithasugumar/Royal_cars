@@ -2,6 +2,7 @@ import type {
   AdminStats,
   Car,
   CarPhoto,
+  CarSpinFrame,
   CarStatus,
   CarWritePayload,
   Enquiry,
@@ -99,6 +100,7 @@ export async function fetchAdminStats(): Promise<AdminStats> {
 // Cars
 export function fetchAdminCars(params: {
   status?: 'ALL' | 'AVAILABLE' | 'SOLD';
+  fuel?: string;
   search?: string;
   sort?: string;
   page?: number;
@@ -106,6 +108,7 @@ export function fetchAdminCars(params: {
 }) {
   const sp = new URLSearchParams();
   if (params.status && params.status !== 'ALL') sp.set('status', params.status);
+  if (params.fuel) sp.set('fuel', params.fuel);
   if (params.search) sp.set('search', params.search);
   if (params.sort) sp.set('sort', params.sort);
   if (params.page) sp.set('page', String(params.page));
@@ -210,6 +213,86 @@ export async function reorderCarPhotos(
     }
   );
   return res.data;
+}
+
+// 360 Spin Frames, Walkaround Video & GLB 3D Model
+export async function uploadSpinFrames(
+  carId: string,
+  files: File[],
+  mode: 'replace' | 'append' = 'replace'
+): Promise<CarSpinFrame[]> {
+  const form = new FormData();
+  for (const file of files) {
+    form.append('frames', file);
+  }
+  const res = await requestJson<{ data: CarSpinFrame[] }>(
+    `/admin/cars/${encodeURIComponent(carId)}/spin-frames?mode=${mode}`,
+    {
+      method: 'POST',
+      body: form,
+    }
+  );
+  return res.data;
+}
+
+export async function reorderSpinFrames(
+  carId: string,
+  frameIds: string[]
+): Promise<CarSpinFrame[]> {
+  const res = await requestJson<{ data: CarSpinFrame[] }>(
+    `/admin/cars/${encodeURIComponent(carId)}/spin-frames/order`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ frameIds }),
+    }
+  );
+  return res.data;
+}
+
+export function deleteSpinFrames(carId: string) {
+  return requestJson<{ ok: boolean }>(
+    `/admin/cars/${encodeURIComponent(carId)}/spin-frames`,
+    { method: 'DELETE' }
+  );
+}
+
+export async function uploadSpinVideo(
+  carId: string,
+  videoFile: File
+): Promise<CarSpinFrame[]> {
+  const form = new FormData();
+  form.append('video', videoFile);
+  const res = await requestJson<{ data: CarSpinFrame[]; spinFrameCount: number }>(
+    `/admin/cars/${encodeURIComponent(carId)}/spin-video`,
+    {
+      method: 'POST',
+      body: form,
+    }
+  );
+  return res.data;
+}
+
+export async function uploadModelGlb(
+  carId: string,
+  glbFile: File
+): Promise<{ modelGlbUrl: string }> {
+  const form = new FormData();
+  form.append('model', glbFile);
+  const res = await requestJson<{ data: { modelGlbUrl: string } }>(
+    `/admin/cars/${encodeURIComponent(carId)}/model`,
+    {
+      method: 'POST',
+      body: form,
+    }
+  );
+  return res.data;
+}
+
+export function deleteModelGlb(carId: string) {
+  return requestJson<{ ok: boolean }>(
+    `/admin/cars/${encodeURIComponent(carId)}/model`,
+    { method: 'DELETE' }
+  );
 }
 
 // Enquiries

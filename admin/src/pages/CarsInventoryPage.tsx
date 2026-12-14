@@ -37,6 +37,12 @@ import {
 } from '../lib/api';
 import type { Car, CarStatus } from '../lib/types';
 
+function formatFuelLabel(fuel: string) {
+  if (fuel === 'Diesel+CNG') return 'Diesel + CNG';
+  if (fuel === 'Petrol+CNG') return 'Petrol + CNG';
+  return fuel;
+}
+
 type StatusFilter = 'ALL' | 'AVAILABLE' | 'SOLD';
 
 export const CarsInventoryPage: React.FC = () => {
@@ -47,6 +53,7 @@ export const CarsInventoryPage: React.FC = () => {
   const { pushToast } = useToast();
 
   const statusFilter = (searchParams.get('status') as StatusFilter) || 'ALL';
+  const fuelFilter = searchParams.get('fuel') ?? '';
   const searchQuery = searchParams.get('search') ?? '';
   const sort = searchParams.get('sort') ?? 'newest';
   const page = Math.max(1, Number(searchParams.get('page') ?? 1) || 1);
@@ -78,11 +85,12 @@ export const CarsInventoryPage: React.FC = () => {
   const { data, isLoading } = useQuery({
     queryKey: [
       'admin-cars',
-      { status: statusFilter, search: searchQuery, sort, page, limit },
+      { status: statusFilter, fuel: fuelFilter, search: searchQuery, sort, page, limit },
     ],
     queryFn: () =>
       fetchAdminCars({
         status: statusFilter,
+        fuel: fuelFilter || undefined,
         search: searchQuery || undefined,
         sort,
         page,
@@ -229,26 +237,46 @@ export const CarsInventoryPage: React.FC = () => {
           ]}
         />
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateParams({ search: searchInput.trim() || null, page: '1' });
-          }}
-          className="flex items-center gap-2 w-full md:w-auto md:min-w-[320px]"
-        >
-          <div className="flex-1">
-            <Input
-              aria-label="Filter cars by title, brand, or registration number"
-              placeholder="Search model or reg no..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              leftIcon={<Search className="h-4 w-4" />}
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <div className="w-40 shrink-0">
+            <Select
+              aria-label="Filter by fuel type"
+              value={fuelFilter}
+              onChange={(e) =>
+                updateParams({ fuel: e.target.value || null, page: '1' })
+              }
+              options={[
+                { value: '', label: 'All Fuels' },
+                { value: 'Petrol', label: 'Petrol' },
+                { value: 'Diesel', label: 'Diesel' },
+                { value: 'CNG', label: 'CNG' },
+                { value: 'Petrol+CNG', label: 'Petrol + CNG' },
+                { value: 'Diesel+CNG', label: 'Diesel + CNG' },
+                { value: 'Electric', label: 'Electric' },
+              ]}
             />
           </div>
-          <Button type="submit" variant="primary" className="min-h-[44px] shrink-0">
-            Search
-          </Button>
-        </form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateParams({ search: searchInput.trim() || null, page: '1' });
+            }}
+            className="flex items-center gap-2 flex-1 md:min-w-[280px]"
+          >
+            <div className="flex-1">
+              <Input
+                aria-label="Filter cars by title, brand, or registration number"
+                placeholder="Search model or reg no..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                leftIcon={<Search className="h-4 w-4" />}
+              />
+            </div>
+            <Button type="submit" variant="primary" className="min-h-[44px] shrink-0">
+              Search
+            </Button>
+          </form>
+        </div>
       </div>
 
       {/* Bulk Action Bar */}
@@ -388,7 +416,7 @@ export const CarsInventoryPage: React.FC = () => {
                     {car.featured && <Badge variant="featured">Featured</Badge>}
                     <span className="text-[11px] text-on-surface-variant ml-auto">
                       {car.year} &middot; {formatKm(car.kmDriven)} &middot;{' '}
-                      {car.fuelType}
+                      {formatFuelLabel(car.fuelType)}
                     </span>
                   </div>
 
@@ -550,7 +578,7 @@ export const CarsInventoryPage: React.FC = () => {
                         {formatKm(car.kmDriven)}
                       </td>
                       <td className="px-2 py-2.5 whitespace-nowrap">
-                        {car.fuelType === 'Diesel+CNG' ? 'Diesel + CNG' : car.fuelType}
+                        {formatFuelLabel(car.fuelType)}
                       </td>
                       <td className="px-2 py-2.5">
                         <Badge variant={isSold ? 'sold' : 'available'}>

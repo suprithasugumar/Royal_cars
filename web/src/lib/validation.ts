@@ -48,7 +48,14 @@ export const sellCarFormSchema = z.object({
     .min(1995, 'Select a valid registration year')
     .max(new Date().getFullYear() + 1),
   boardType: z.literal('T_BOARD'),
-  fuelType: z.enum(['Petrol', 'Diesel', 'CNG', 'Diesel+CNG', 'Electric']),
+  fuelType: z.enum([
+    'Petrol',
+    'Diesel',
+    'CNG',
+    'Diesel+CNG',
+    'Petrol+CNG',
+    'Electric',
+  ]),
   kmDriven: z.coerce
     .number({ invalid_type_error: 'Enter kilometers driven' })
     .int()

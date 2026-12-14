@@ -13,7 +13,9 @@ export const DEFAULT_SETTINGS: ShowroomSettings = {
 };
 
 export function formatFuelLabel(fuel: FuelType | string): string {
-  return fuel === 'Diesel+CNG' ? 'Diesel + CNG' : fuel;
+  if (fuel === 'Diesel+CNG') return 'Diesel + CNG';
+  if (fuel === 'Petrol+CNG') return 'Petrol + CNG';
+  return fuel;
 }
 
 /**

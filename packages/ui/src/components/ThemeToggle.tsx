@@ -124,22 +124,55 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className }) => {
   const { isDark, toggleTheme } = useTheme();
   const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
 
+  const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const root = document.documentElement;
+    root.style.setProperty('--rc-reveal-x', `${Math.round(rect.left + rect.width / 2)}px`);
+    root.style.setProperty('--rc-reveal-y', `${Math.round(rect.top + rect.height / 2)}px`);
+
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (docWithVT.startViewTransition && !prefersReduced) {
+      docWithVT.startViewTransition(() => {
+        toggleTheme();
+      });
+    } else {
+      toggleTheme();
+    }
+  };
+
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={handleToggle}
       aria-label="Switch theme"
       title={label}
       className={cn(
-        'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-outline-variant bg-surface-card text-on-surface hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container',
+        'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-outline-variant bg-surface-card text-on-surface hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container',
         className
       )}
     >
-      {isDark ? (
-        <Sun className="h-5 w-5 text-[#FFC83F]" aria-hidden="true" />
-      ) : (
-        <Moon className="h-5 w-5 text-primary" aria-hidden="true" />
-      )}
+      <Sun
+        className={cn(
+          'h-5 w-5 text-[#FFC83F] transition-all duration-300',
+          isDark
+            ? 'rotate-0 scale-100 opacity-100'
+            : '-rotate-90 scale-0 opacity-0 absolute'
+        )}
+        aria-hidden="true"
+      />
+      <Moon
+        className={cn(
+          'h-5 w-5 text-primary transition-all duration-300',
+          !isDark
+            ? 'rotate-0 scale-100 opacity-100'
+            : 'rotate-90 scale-0 opacity-0 absolute'
+        )}
+        aria-hidden="true"
+      />
     </button>
   );
 };

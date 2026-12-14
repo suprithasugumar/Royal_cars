@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
   Check,
@@ -21,6 +22,12 @@ import {
 } from '@royal-cars/ui';
 import { fetchAdminEnquiries, updateEnquiryStatus } from '../lib/api';
 import type { Enquiry } from '../lib/types';
+
+function formatFuelLabel(fuel: string) {
+  if (fuel === 'Diesel+CNG') return 'Diesel + CNG';
+  if (fuel === 'Petrol+CNG') return 'Petrol + CNG';
+  return fuel;
+}
 
 type EnquiryFilter = 'all' | 'new' | 'contacted';
 
@@ -188,7 +195,7 @@ export const EnquiriesPage: React.FC = () => {
                   <dt className="text-on-surface-variant">Year &amp; Fuel</dt>
                   <dd className="font-semibold text-on-surface">
                     {enq.sellRequest.registrationYear} &middot;{' '}
-                    {enq.sellRequest.fuelType}
+                    {formatFuelLabel(enq.sellRequest.fuelType)}
                   </dd>
                 </div>
                 <div>
@@ -306,11 +313,20 @@ export const EnquiriesPage: React.FC = () => {
         <>
           {/* Mobile & Tablet (<1024px) Stacked Cards */}
           <div className="flex flex-col gap-4 lg:hidden">
-            {enquiries.map((enq) => (
-              <React.Fragment key={enq.id}>
-                {renderEnquiryDetail(enq, false)}
-              </React.Fragment>
-            ))}
+            <AnimatePresence initial={false}>
+              {enquiries.map((enq) => (
+                <motion.div
+                  key={enq.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.22 }}
+                >
+                  {renderEnquiryDetail(enq, false)}
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
 
           {/* Desktop (>=1024px) Master-Detail Layout */}

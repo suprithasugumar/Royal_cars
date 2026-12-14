@@ -391,7 +391,7 @@ async function main() {
       await page.fill('input[name="fcValidTill"]', '2028-06-30');
       await page.fill('input[name="permitValidTill"]', '2028-12-31');
       await page.fill('input[name="registrationNumber"]', 'TN 05 QA 7777');
-      await page.setInputFiles('input[type="file"]', [img1, img2, img3]);
+      await page.locator('input[type="file"]').first().setInputFiles([img1, img2, img3]);
       await page.waitForTimeout(300);
       await page.locator('button:visible:has-text("Save Vehicle")').click();
       await page.waitForURL(`http://localhost:${ADMIN_PORT}/cars`);
@@ -508,7 +508,7 @@ async function main() {
       await adminPage.fill('input[name="fcValidTill"]', '2028-06-30');
       await adminPage.fill('input[name="permitValidTill"]', '2028-12-31');
       await adminPage.fill('input[name="registrationNumber"]', 'TN 05 E2 2022');
-      await adminPage.setInputFiles('input[type="file"]', [img1, img2]);
+      await adminPage.locator('input[type="file"]').first().setInputFiles([img1, img2]);
       // Toggle Featured on Homepage
       await adminPage.locator('label:has-text("Featured on Homepage")').click();
       await adminPage.locator('button:visible:has-text("Save Vehicle")').click();
@@ -525,9 +525,9 @@ async function main() {
 
       // Step 2: Appears on /web Home & Car Stock without restarting anything
       await webPage.goto(`http://localhost:${WEB_PORT}/`, { waitUntil: 'networkidle' });
-      const onHome = await webPage.locator('text=2022 Maruti Ertiga Tour M E2E').isVisible();
+      const onHome = await webPage.locator('a[href^="/cars/"]:has-text("2022 Maruti Ertiga Tour M E2E")').first().isVisible();
       await webPage.goto(`http://localhost:${WEB_PORT}/cars?search=TN%2005%20E2%202022`, { waitUntil: 'networkidle' });
-      const onStock = await webPage.locator('text=2022 Maruti Ertiga Tour M E2E').isVisible();
+      const onStock = await webPage.locator('a[href^="/cars/"]:has-text("2022 Maruti Ertiga Tour M E2E")').first().isVisible();
       record('phase5', 'Step 2: Car appears on Web Home & Car Stock live', onHome && onStock);
 
       // Step 3 & 4: Keep adminPage on /enquiries, read badge, book test drive on /web, wait up to 20s for auto-poll
@@ -577,7 +577,7 @@ async function main() {
       await adminPage.click('button:has-text("Save Settings")');
       await adminPage.waitForSelector('text=Showroom settings saved');
       await webPage.goto(`http://localhost:${WEB_PORT}/cars?search=TN%2005%20E2%202022`, { waitUntil: 'networkidle' });
-      const hiddenFromPublic = !(await webPage.locator('text=2022 Maruti Ertiga Tour M E2E').isVisible());
+      const hiddenFromPublic = !(await webPage.locator('a[href^="/cars/"]:has-text("2022 Maruti Ertiga Tour M E2E")').first().isVisible());
       record('phase5', 'Step 7: Auto-Hide Sold Cars hides sold vehicle from public listing', hiddenFromPublic);
 
       // Restore autoHideSoldDays = 30

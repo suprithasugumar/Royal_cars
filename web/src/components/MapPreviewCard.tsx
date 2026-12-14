@@ -59,8 +59,12 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
             />
           </svg>
           <div className="relative z-10 flex flex-col items-center gap-1.5 text-center px-4">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-pill bg-[#002046] text-[#FFC83F] shadow-toast group-hover:scale-105 transition-transform">
-              <MapPin className="h-6 w-6" aria-hidden="true" />
+            <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-pill bg-[#002046] text-[#FFC83F] shadow-toast group-hover:scale-105 transition-transform">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-pill bg-[#FFC83F]/40 motion-safe:animate-ping"
+              />
+              <MapPin className="h-6 w-6 relative z-10" aria-hidden="true" />
             </span>
             <span className="rounded-pill bg-surface-card/95 border border-outline-variant px-3 py-1 text-xs font-bold text-on-surface shadow-card">
               {BUSINESS_INFO.dealershipName} · {BUSINESS_INFO.streetAddress},{' '}
@@ -74,14 +78,17 @@ export const MapPreviewCard: React.FC<MapPreviewCardProps> = ({
         <div className="flex items-start gap-3 min-w-0">
           <span
             className={cn(
-              'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn',
+              'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-btn',
               isFooter
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'bg-own-board-bg text-primary'
             )}
             aria-hidden="true"
           >
-            <MapPin className="h-5 w-5" />
+            {isFooter && (
+              <span className="pointer-events-none absolute inset-0 rounded-btn bg-[#FFC83F]/45 motion-safe:animate-ping" />
+            )}
+            <MapPin className="h-5 w-5 relative z-10" />
           </span>
           <div className="min-w-0">
             <p className="font-display text-sm font-bold leading-snug">

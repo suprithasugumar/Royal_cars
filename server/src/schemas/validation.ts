@@ -5,8 +5,17 @@ export const FUEL_TYPES = [
   'Diesel',
   'CNG',
   'Diesel+CNG',
+  'Petrol+CNG',
   'Electric',
 ] as const;
+
+const fuelTypeInput = z.preprocess((val) => {
+  if (typeof val !== 'string') return val;
+  const trimmed = val.trim();
+  if (/^diesel\s*\+?\s*cng$/i.test(trimmed)) return 'Diesel+CNG';
+  if (/^petrol\s*\+?\s*cng$/i.test(trimmed)) return 'Petrol+CNG';
+  return trimmed;
+}, z.enum(FUEL_TYPES));
 
 export const TRANSMISSIONS = ['Manual', 'Automatic'] as const;
 export const BOARD_TYPES = ['T_BOARD'] as const;
@@ -59,7 +68,7 @@ export const publicCarsQuerySchema = z.object({
   brand: z.string().trim().optional(),
   budgetMin: z.coerce.number().int().min(0).optional(),
   budgetMax: z.coerce.number().int().min(0).optional(),
-  fuel: z.enum(FUEL_TYPES).optional(),
+  fuel: fuelTypeInput.optional(),
   boardType: z.enum(BOARD_TYPES).optional(),
   status: z.enum([...CAR_STATUSES, 'ALL']).optional(),
   search: z.string().trim().max(100).optional(),
@@ -89,7 +98,7 @@ export const createSellRequestSchema = z.object({
     .min(1995, 'Year must be 1995 or newer')
     .max(new Date().getFullYear() + 1),
   boardType: z.enum(BOARD_TYPES).optional().default('T_BOARD'),
-  fuelType: z.enum(FUEL_TYPES),
+  fuelType: fuelTypeInput,
   kmDriven: z.coerce.number().int().min(0).max(2000000),
   registrationNumber: z
     .string()
@@ -122,7 +131,7 @@ export const createCarSchema = z.object({
     .max(new Date().getFullYear() + 1),
   price: z.coerce.number().int().positive('Price must be greater than 0'),
   kmDriven: z.coerce.number().int().min(0).max(2000000),
-  fuelType: z.enum(FUEL_TYPES),
+  fuelType: fuelTypeInput,
   transmission: z.enum(TRANSMISSIONS),
   boardType: z.enum(BOARD_TYPES).optional().default('T_BOARD'),
   owners: z.enum(OWNERS_OPTIONS),
@@ -155,6 +164,12 @@ export const reorderPhotosSchema = z.object({
   photoIds: z
     .array(z.string().trim().min(1))
     .min(1, 'photoIds array must not be empty'),
+});
+
+export const reorderSpinFramesSchema = z.object({
+  frameIds: z
+    .array(z.string().trim().min(1))
+    .min(1, 'frameIds array must not be empty'),
 });
 
 export const adminEnquiriesQuerySchema = z.object({

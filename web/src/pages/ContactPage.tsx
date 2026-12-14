@@ -2,8 +2,9 @@ import React from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Clock, MapPin, Phone, Star, UserCheck } from 'lucide-react';
+import { Clock, MapPin, Phone, Star, UserCheck } from 'lucide-react';
 import { BUSINESS_INFO, Button, Card, Input, Textarea, useToast } from '@royal-cars/ui';
+import { FieldValidTick, SuccessCelebration } from '../components/FormMicroInteractions';
 import { MapPreviewCard } from '../components/MapPreviewCard';
 import { useShowroom } from '../components/ShowroomContext';
 import { postEnquiry } from '../lib/api';
@@ -57,15 +58,20 @@ export const ContactPage: React.FC = () => {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    watch,
+    formState: { errors, dirtyFields },
   } = useForm<CallbackFormValues>({
     resolver: zodResolver(callbackFormSchema),
+    mode: 'onChange',
     defaultValues: {
       name: '',
       phone: '',
       message: '',
     },
   });
+
+  const watchedName = watch('name');
+  const watchedPhone = watch('phone');
 
   const callbackMutation = useMutation({
     mutationFn: postEnquiry,
@@ -209,23 +215,19 @@ export const ContactPage: React.FC = () => {
             </div>
 
             {callbackSent ? (
-              <div className="rounded-card bg-success-container text-success p-4 flex flex-col gap-2">
-                <div className="flex items-center gap-2 font-display font-bold text-sm">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>Callback Request Received!</span>
-                </div>
-                <p className="text-xs leading-relaxed">
-                  Our Kolathur showroom team will call you back shortly.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCallbackSent(false)}
-                  className="self-start mt-1"
-                >
-                  Send Another Message
-                </Button>
-              </div>
+              <SuccessCelebration
+                title="Callback Request Received!"
+                description="Our Kolathur showroom team will call you back shortly."
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCallbackSent(false)}
+                  >
+                    Send Another Message
+                  </Button>
+                }
+              />
             ) : (
               <form
                 onSubmit={handleSubmit((values) => {
@@ -239,21 +241,39 @@ export const ContactPage: React.FC = () => {
                 className="flex flex-col gap-3.5"
                 noValidate
               >
-                <Input
-                  label="Name"
-                  placeholder="Your full name"
-                  error={errors.name?.message}
-                  {...register('name')}
-                />
+                <div>
+                  <Input
+                    label="Name"
+                    placeholder="Your full name"
+                    error={errors.name?.message}
+                    {...register('name')}
+                  />
+                  <FieldValidTick
+                    visible={
+                      Boolean(dirtyFields.name) &&
+                      !errors.name &&
+                      watchedName.trim().length >= 2
+                    }
+                  />
+                </div>
 
-                <Input
-                  label="Phone / WhatsApp"
-                  type="tel"
-                  mono
-                  placeholder={BUSINESS_INFO.phoneDisplay}
-                  error={errors.phone?.message}
-                  {...register('phone')}
-                />
+                <div>
+                  <Input
+                    label="Phone / WhatsApp"
+                    type="tel"
+                    mono
+                    placeholder={BUSINESS_INFO.phoneDisplay}
+                    error={errors.phone?.message}
+                    {...register('phone')}
+                  />
+                  <FieldValidTick
+                    visible={
+                      Boolean(dirtyFields.phone) &&
+                      !errors.phone &&
+                      watchedPhone.trim().length >= 10
+                    }
+                  />
+                </div>
 
                 <Textarea
                   label="Message (Optional)"

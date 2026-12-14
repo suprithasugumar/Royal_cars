@@ -6,12 +6,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowRight,
   BadgeCheck,
-  CheckCircle2,
   Clock,
   IndianRupee,
   ShieldCheck,
 } from 'lucide-react';
 import { BUSINESS_INFO, Button, Card, Input, Select, useToast } from '@royal-cars/ui';
+import { FieldValidTick, SuccessCelebration } from '../components/FormMicroInteractions';
 import { postSellRequest } from '../lib/api';
 import { useDocumentMeta } from '../lib/seo';
 import {
@@ -31,6 +31,7 @@ const FUEL_OPTIONS = [
   { label: 'Diesel', value: 'Diesel' },
   { label: 'CNG', value: 'CNG' },
   { label: 'Diesel + CNG', value: 'Diesel+CNG' },
+  { label: 'Petrol + CNG', value: 'Petrol+CNG' },
   { label: 'Electric', value: 'Electric' },
 ];
 
@@ -59,9 +60,11 @@ export const SellCarPage: React.FC = () => {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    watch,
+    formState: { errors, dirtyFields },
   } = useForm<SellCarFormValues>({
     resolver: zodResolver(sellCarFormSchema),
+    mode: 'onChange',
     defaultValues: {
       brandModel: '',
       registrationYear: CURRENT_YEAR - 3,
@@ -74,6 +77,11 @@ export const SellCarPage: React.FC = () => {
       localityAndExpectedPrice: '',
     },
   });
+
+  const watchedBrandModel = watch('brandModel');
+  const watchedReg = watch('registrationNumber');
+  const watchedOwner = watch('ownerName');
+  const watchedMobile = watch('mobile');
 
   const sellMutation = useMutation({
     mutationFn: postSellRequest,
@@ -142,45 +150,30 @@ export const SellCarPage: React.FC = () => {
         <div className="md:col-span-7">
           {submittedSummary ? (
             <Card padding="lg" className="flex flex-col items-start gap-3">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-btn bg-success-container text-success">
-                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h2 className="font-display text-xl font-extrabold text-on-surface">
-                Valuation Request Received!
-              </h2>
-              <p className="text-sm text-on-surface-variant leading-relaxed">
-                Thank you,{' '}
-                <strong className="text-on-surface">
-                  {submittedSummary.ownerName}
-                </strong>
-                . Our buyer desk in Kolathur has received details for your{' '}
-                <strong className="text-on-surface">
-                  {submittedSummary.brandModel}
-                </strong>{' '}
-                (
-                <span className="font-mono">
-                  {submittedSummary.registrationNumber}
-                </span>
-                ) and will call you shortly with an offer.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2.5 w-full pt-2">
-                <Button
-                  variant="primary"
-                  fullWidth
-                  onClick={() => setSubmittedSummary(null)}
-                >
-                  Submit Another Car
-                </Button>
-                <Link to="/cars" className="w-full">
-                  <Button
-                    variant="outline"
-                    fullWidth
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
-                  >
-                    Browse Car Stock
-                  </Button>
-                </Link>
-              </div>
+              <SuccessCelebration
+                title="Valuation Request Received!"
+                description={`Thank you, ${submittedSummary.ownerName}. Our buyer desk in Kolathur has received details for your ${submittedSummary.brandModel} (${submittedSummary.registrationNumber}) and will call you shortly with an offer.`}
+                action={
+                  <div className="flex flex-col sm:flex-row gap-2.5 w-full pt-1">
+                    <Button
+                      variant="primary"
+                      fullWidth
+                      onClick={() => setSubmittedSummary(null)}
+                    >
+                      Submit Another Car
+                    </Button>
+                    <Link to="/cars" className="w-full">
+                      <Button
+                        variant="outline"
+                        fullWidth
+                        rightIcon={<ArrowRight className="h-4 w-4" />}
+                      >
+                        Browse Car Stock
+                      </Button>
+                    </Link>
+                  </div>
+                }
+              />
             </Card>
           ) : (
             <Card padding="lg">
@@ -198,12 +191,21 @@ export const SellCarPage: React.FC = () => {
                 noValidate
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Brand & Model"
-                    placeholder="e.g. Maruti Dzire Tour S"
-                    error={errors.brandModel?.message}
-                    {...register('brandModel')}
-                  />
+                  <div>
+                    <Input
+                      label="Brand & Model"
+                      placeholder="e.g. Maruti Dzire Tour S"
+                      error={errors.brandModel?.message}
+                      {...register('brandModel')}
+                    />
+                    <FieldValidTick
+                      visible={
+                        Boolean(dirtyFields.brandModel) &&
+                        !errors.brandModel &&
+                        watchedBrandModel.trim().length >= 2
+                      }
+                    />
+                  </div>
                   <Select
                     label="Registration Year"
                     options={YEAR_OPTIONS}
@@ -238,30 +240,57 @@ export const SellCarPage: React.FC = () => {
                     error={errors.kmDriven?.message}
                     {...register('kmDriven')}
                   />
-                  <Input
-                    label="Registration Number"
-                    mono
-                    placeholder="TN 05 AB 1234"
-                    error={errors.registrationNumber?.message}
-                    {...register('registrationNumber')}
-                  />
+                  <div>
+                    <Input
+                      label="Registration Number"
+                      mono
+                      placeholder="TN 05 AB 1234"
+                      error={errors.registrationNumber?.message}
+                      {...register('registrationNumber')}
+                    />
+                    <FieldValidTick
+                      visible={
+                        Boolean(dirtyFields.registrationNumber) &&
+                        !errors.registrationNumber &&
+                        watchedReg.trim().length >= 4
+                      }
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Owner Name"
-                    placeholder="Full name as on RC"
-                    error={errors.ownerName?.message}
-                    {...register('ownerName')}
-                  />
-                  <Input
-                    label="Mobile Number"
-                    type="tel"
-                    mono
-                    placeholder={BUSINESS_INFO.phoneDisplay}
-                    error={errors.mobile?.message}
-                    {...register('mobile')}
-                  />
+                  <div>
+                    <Input
+                      label="Owner Name"
+                      placeholder="Full name as on RC"
+                      error={errors.ownerName?.message}
+                      {...register('ownerName')}
+                    />
+                    <FieldValidTick
+                      visible={
+                        Boolean(dirtyFields.ownerName) &&
+                        !errors.ownerName &&
+                        watchedOwner.trim().length >= 2
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Input
+                      label="Mobile Number"
+                      type="tel"
+                      mono
+                      placeholder={BUSINESS_INFO.phoneDisplay}
+                      error={errors.mobile?.message}
+                      {...register('mobile')}
+                    />
+                    <FieldValidTick
+                      visible={
+                        Boolean(dirtyFields.mobile) &&
+                        !errors.mobile &&
+                        watchedMobile.trim().length >= 10
+                      }
+                    />
+                  </div>
                 </div>
 
                 <Input

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { m, useReducedMotion } from 'framer-motion';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import {
   Button,
@@ -34,6 +35,7 @@ const FUEL_OPTIONS: { label: string; value: '' | FuelType }[] = [
   { label: 'Diesel', value: 'Diesel' },
   { label: 'CNG', value: 'CNG' },
   { label: 'Diesel + CNG', value: 'Diesel+CNG' },
+  { label: 'Petrol + CNG', value: 'Petrol+CNG' },
   { label: 'Electric', value: 'Electric' },
 ];
 
@@ -66,9 +68,12 @@ function getBudgetLabel(budgetMin?: number, budgetMax?: number): string {
   return '';
 }
 
-export const CarsPage: React.FC = () => {
+export const CarsPage: React.FC<{ suppressSeo?: boolean }> = ({
+  suppressSeo = false,
+}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const reducedMotion = Boolean(useReducedMotion());
 
   const brand = searchParams.get('brand') ?? '';
   const budgetMinParam = searchParams.get('budgetMin');
@@ -150,6 +155,7 @@ export const CarsPage: React.FC = () => {
   const totalCount = data?.pages[0]?.pagination.total ?? 0;
 
   useDocumentMeta({
+    enabled: !suppressSeo,
     title: 'T-Board Car Stock | Royal Cars Kolathur, Chennai',
     description:
       'Browse verified T-Board yellow-plate commercial cars in Kolathur, Chennai. Filter by brand, budget, and fuel type.',
@@ -490,8 +496,20 @@ export const CarsPage: React.FC = () => {
           ) : (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5">
-                {cars.map((car) => (
-                  <CarCard key={car.id} car={car} />
+                {cars.map((car, idx) => (
+                  <m.div
+                    key={car.id}
+                    initial={reducedMotion ? undefined : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="h-full"
+                  >
+                    <CarCard
+                      car={car}
+                      contextIds={cars.map((c) => c.id)}
+                      priority={idx < 3}
+                    />
+                  </m.div>
                 ))}
               </div>
 

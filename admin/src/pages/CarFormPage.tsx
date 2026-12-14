@@ -29,13 +29,23 @@ import {
 import {
   createAdminCar,
   deleteCarPhoto,
+  deleteModelGlb,
+  deleteSpinFrames,
   fetchAdminCarById,
   reorderCarPhotos,
+  reorderSpinFrames,
   resolveAssetUrl,
   updateAdminCar,
   uploadCarPhotos,
+  uploadModelGlb,
+  uploadSpinFrames,
+  uploadSpinVideo,
 } from '../lib/api';
-import type { CarPhoto } from '../lib/types';
+import {
+  Spin360UploadCard,
+  type PendingSpinFrame,
+} from '../components/Spin360UploadCard';
+import type { CarPhoto, CarSpinFrame } from '../lib/types';
 
 const carFormSchema = z.object({
   title: z.string().trim().min(3, 'Title is required').max(160),
@@ -55,7 +65,7 @@ const carFormSchema = z.object({
     .int()
     .min(0)
     .max(2000000),
-  fuelType: z.enum(['Petrol', 'Diesel', 'CNG', 'Diesel+CNG', 'Electric']),
+  fuelType: z.enum(['Petrol', 'Diesel', 'CNG', 'Diesel+CNG', 'Petrol+CNG', 'Electric']),
   transmission: z.enum(['Manual', 'Automatic']),
   boardType: z.literal('T_BOARD'),
   owners: z.enum(['1st', '2nd', '3rd']),
@@ -91,6 +101,11 @@ export const CarFormPage: React.FC = () => {
 
   const [photos, setPhotos] = React.useState<CarPhoto[]>([]);
   const [pendingPhotos, setPendingPhotos] = React.useState<PendingPhoto[]>([]);
+  const [spinFrames, setSpinFrames] = React.useState<CarSpinFrame[]>([]);
+  const [pendingSpinFrames, setPendingSpinFrames] = React.useState<PendingSpinFrame[]>([]);
+  const [pendingSpinVideo, setPendingSpinVideo] = React.useState<File | null>(null);
+  const [pendingGlbModel, setPendingGlbModel] = React.useState<File | null>(null);
+  const [modelGlbUrl, setModelGlbUrl] = React.useState<string | null>(null);
   const [dragIndex, setDragIndex] = React.useState<number | null>(null);
 
   const { data: existingCar, isLoading: loadingCar } = useQuery({
@@ -153,6 +168,8 @@ export const CarFormPage: React.FC = () => {
       status: existingCar.status,
     });
     setPhotos(existingCar.photos ?? []);
+    setSpinFrames(existingCar.spinFrames ?? []);
+    setModelGlbUrl(existingCar.modelGlbUrl ?? null);
   }, [existingCar, reset]);
 
   // Clean up pending object URLs on unmount
@@ -221,6 +238,83 @@ export const CarFormPage: React.FC = () => {
     },
     onError: (err: Error) => {
       pushToast({ tone: 'error', title: 'Reorder failed', description: err.message });
+    },
+  });
+
+  const spinUploadMutation = useMutation({
+    mutationFn: ({ files, mode }: { files: File[]; mode: 'replace' | 'append' }) =>
+      uploadSpinFrames(id!, files, mode),
+    onSuccess: (frames) => {
+      setSpinFrames(frames);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+      pushToast({ tone: 'success', title: `360° frames updated (${frames.length})` });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: '360° upload failed', description: err.message });
+    },
+  });
+
+  const spinReorderMutation = useMutation({
+    mutationFn: (frameIds: string[]) => reorderSpinFrames(id!, frameIds),
+    onSuccess: (frames) => {
+      setSpinFrames(frames);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: '360° reorder failed', description: err.message });
+    },
+  });
+
+  const spinDeleteMutation = useMutation({
+    mutationFn: () => deleteSpinFrames(id!),
+    onSuccess: () => {
+      setSpinFrames([]);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+      pushToast({ tone: 'info', title: 'Cleared 360° walkaround frames' });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: 'Clear failed', description: err.message });
+    },
+  });
+
+  const spinVideoMutation = useMutation({
+    mutationFn: (file: File) => uploadSpinVideo(id!, file),
+    onSuccess: (frames) => {
+      setSpinFrames(frames);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+      pushToast({ tone: 'success', title: `Extracted ${frames.length} frames from video` });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: 'Video processing failed', description: err.message });
+    },
+  });
+
+  const modelUploadMutation = useMutation({
+    mutationFn: (file: File) => uploadModelGlb(id!, file),
+    onSuccess: (res) => {
+      setModelGlbUrl(res.modelGlbUrl);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+      pushToast({ tone: 'success', title: '3D GLB model uploaded' });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: '3D model upload failed', description: err.message });
+    },
+  });
+
+  const modelDeleteMutation = useMutation({
+    mutationFn: () => deleteModelGlb(id!),
+    onSuccess: () => {
+      setModelGlbUrl(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-car', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+      pushToast({ tone: 'info', title: '3D model removed' });
+    },
+    onError: (err: Error) => {
+      pushToast({ tone: 'error', title: 'Remove model failed', description: err.message });
     },
   });
 
@@ -308,6 +402,18 @@ export const CarFormPage: React.FC = () => {
             pendingPhotos.map((p) => p.file)
           );
         }
+        if (pendingSpinVideo) {
+          await uploadSpinVideo(created.id, pendingSpinVideo);
+        } else if (pendingSpinFrames.length > 0) {
+          await uploadSpinFrames(
+            created.id,
+            pendingSpinFrames.map((f) => f.file),
+            'replace'
+          );
+        }
+        if (pendingGlbModel) {
+          await uploadModelGlb(created.id, pendingGlbModel);
+        }
         queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
         queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
         pushToast({ tone: 'success', title: 'Vehicle added to inventory!' });
@@ -338,7 +444,11 @@ export const CarFormPage: React.FC = () => {
   const previewCover = displayedPhotos[0]?.url;
   const previewIsSold = watched.status === 'SOLD';
   const previewFuel =
-    watched.fuelType === 'Diesel+CNG' ? 'Diesel + CNG' : watched.fuelType;
+    watched.fuelType === 'Diesel+CNG'
+      ? 'Diesel + CNG'
+      : watched.fuelType === 'Petrol+CNG'
+        ? 'Petrol + CNG'
+        : watched.fuelType;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col">
@@ -466,6 +576,7 @@ export const CarFormPage: React.FC = () => {
                     { label: 'Diesel', value: 'Diesel' },
                     { label: 'CNG', value: 'CNG' },
                     { label: 'Diesel + CNG', value: 'Diesel+CNG' },
+                    { label: 'Petrol + CNG', value: 'Petrol+CNG' },
                     { label: 'Electric', value: 'Electric' },
                   ]}
                   error={errors.fuelType?.message}
@@ -638,6 +749,69 @@ export const CarFormPage: React.FC = () => {
                 </div>
               )}
             </Card>
+
+            {/* 360° Walkaround & 3D Model Card */}
+            <Spin360UploadCard
+              isEdit={isEdit}
+              spinFrames={spinFrames}
+              pendingFrames={pendingSpinFrames}
+              modelGlbUrl={modelGlbUrl}
+              pendingVideo={pendingSpinVideo}
+              pendingGlb={pendingGlbModel}
+              uploadingFrames={spinUploadMutation.isPending}
+              uploadingVideo={spinVideoMutation.isPending}
+              uploadingModel={modelUploadMutation.isPending}
+              onUploadFrames={(files, mode) => {
+                if (isEdit) {
+                  spinUploadMutation.mutate({ files, mode });
+                } else {
+                  const sorted = [...files].sort((a, b) =>
+                    a.name.localeCompare(b.name, undefined, { numeric: true })
+                  );
+                  const mapped: PendingSpinFrame[] = sorted.map((file, i) => ({
+                    id: `pending-spin-${Date.now()}-${i}-${Math.random()}`,
+                    file,
+                    previewUrl: URL.createObjectURL(file),
+                  }));
+                  setPendingSpinVideo(null);
+                  setPendingSpinFrames((prev) =>
+                    mode === 'append' ? [...prev, ...mapped] : mapped
+                  );
+                }
+              }}
+              onReorderFrames={(ids) => spinReorderMutation.mutate(ids)}
+              onReorderPendingFrames={setPendingSpinFrames}
+              onDeleteAllFrames={() => {
+                if (isEdit) {
+                  spinDeleteMutation.mutate();
+                } else {
+                  setPendingSpinFrames([]);
+                  setPendingSpinVideo(null);
+                }
+              }}
+              onUploadVideo={(file) => {
+                if (isEdit) {
+                  spinVideoMutation.mutate(file);
+                } else {
+                  setPendingSpinFrames([]);
+                  setPendingSpinVideo(file);
+                }
+              }}
+              onUploadModel={(file) => {
+                if (isEdit) {
+                  modelUploadMutation.mutate(file);
+                } else {
+                  setPendingGlbModel(file);
+                }
+              }}
+              onDeleteModel={() => {
+                if (isEdit) {
+                  modelDeleteMutation.mutate();
+                } else {
+                  setPendingGlbModel(null);
+                }
+              }}
+            />
 
             {/* Listing Status Card */}
             <Card padding="md" className="flex flex-col gap-4">

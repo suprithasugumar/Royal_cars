@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   Car as CarIcon,
   LayoutDashboard,
@@ -131,6 +132,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-[100dvh] flex bg-background text-on-surface">
       {/* Tablet Collapsed Left Rail (768px - 1023px) */}
       <aside
@@ -166,7 +168,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
                 >
                   {item.icon}
                   {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-pill bg-secondary-container text-on-secondary-container font-display text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="rc-badge-pulse absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-pill bg-secondary-container text-on-secondary-container font-display text-[10px] font-bold flex items-center justify-center tabular-nums">
                       {item.badgeCount > 99 ? '99+' : item.badgeCount}
                     </span>
                   )}
@@ -231,7 +233,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
                     <span>{item.label}</span>
                   </span>
                   {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                    <span className="rounded-pill bg-secondary-container px-2 py-0.5 font-display text-[11px] font-bold text-on-secondary-container tabular-nums">
+                    <span className="rc-badge-pulse rounded-pill bg-secondary-container px-2 py-0.5 font-display text-[11px] font-bold text-on-secondary-container tabular-nums">
                       {item.badgeCount > 99 ? '99+' : item.badgeCount}
                     </span>
                   )}
@@ -328,11 +330,24 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 w-full pb-24 md:pb-8">{children}</main>
+        <main className="flex-1 w-full pb-24 md:pb-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
 
       {/* Mobile Bottom Navigation (<768px) */}
       <BottomNav items={navItems} activeId={activeId} mobileOnly />
     </div>
+    </MotionConfig>
   );
 };

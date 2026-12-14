@@ -1,9 +1,20 @@
 import React from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import {
+  AnimatePresence,
+  LazyMotion,
+  MotionConfig,
+  m,
+  useReducedMotion,
+} from 'framer-motion';
+
+const loadMotionFeatures = () =>
+  import('framer-motion').then((mod) => mod.domMax);
+import { CarPopupProvider } from './components/CarPopupContext';
 import { Layout } from './components/Layout';
 import { ShowroomProvider } from './components/ShowroomContext';
-
 import { HomePage } from './pages/HomePage';
+
 const CarsPage = React.lazy(() =>
   import('./pages/CarsPage').then((m) => ({ default: m.CarsPage }))
 );
@@ -23,7 +34,9 @@ const NotFoundPage = React.lazy(() =>
 function ScrollToTop() {
   const { pathname } = useLocation();
   React.useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (!pathname.startsWith('/cars/')) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, [pathname]);
   return null;
 }
@@ -36,23 +49,48 @@ function PageFallback() {
   );
 }
 
+function AnimatedRoutes() {
+  const location = useLocation();
+  const reducedMotion = Boolean(useReducedMotion());
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <m.div
+        key={location.pathname}
+        initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+        transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/cars" element={<CarsPage />} />
+          <Route path="/cars/:id" element={<CarDetailPage />} />
+          <Route path="/sell" element={<SellCarPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </m.div>
+    </AnimatePresence>
+  );
+}
+
 export function App() {
   return (
-    <ShowroomProvider>
-      <ScrollToTop />
-      <Layout>
-        <React.Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/cars" element={<CarsPage />} />
-            <Route path="/cars/:id" element={<CarDetailPage />} />
-            <Route path="/sell" element={<SellCarPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </React.Suspense>
-      </Layout>
-    </ShowroomProvider>
+    <LazyMotion features={loadMotionFeatures}>
+      <MotionConfig reducedMotion="user">
+        <ShowroomProvider>
+          <CarPopupProvider>
+            <ScrollToTop />
+            <Layout>
+              <React.Suspense fallback={<PageFallback />}>
+                <AnimatedRoutes />
+              </React.Suspense>
+            </Layout>
+          </CarPopupProvider>
+        </ShowroomProvider>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

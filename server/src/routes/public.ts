@@ -41,7 +41,11 @@ router.get('/cars', async (req, res, next) => {
       });
     }
     if (query.fuel) {
-      andConditions.push({ fuelType: query.fuel });
+      if (query.fuel === 'Petrol' || query.fuel === 'CNG') {
+        andConditions.push({ fuelType: { contains: query.fuel } });
+      } else {
+        andConditions.push({ fuelType: query.fuel });
+      }
     }
     if (query.boardType) {
       andConditions.push({ boardType: query.boardType });
@@ -124,6 +128,9 @@ router.get('/cars/:id', async (req, res, next) => {
       include: {
         photos: {
           orderBy: { position: 'asc' },
+        },
+        spinFrames: {
+          orderBy: { index: 'asc' },
         },
       },
     });

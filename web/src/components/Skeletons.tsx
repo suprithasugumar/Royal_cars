@@ -2,12 +2,12 @@ import React from 'react';
 import { Card } from '@royal-cars/ui';
 
 export const CarCardSkeleton: React.FC = () => (
-  <Card padding="none" className="overflow-hidden animate-pulse">
-    <div className="aspect-[4/3] w-full bg-surface-container" />
+  <Card padding="none" className="overflow-hidden">
+    <div className="aspect-[4/3] w-full bg-surface-container rc-shimmer" />
     <div className="p-4 flex flex-col gap-2">
-      <div className="h-5 w-3/4 rounded bg-surface-container" />
-      <div className="h-6 w-1/3 rounded bg-surface-container" />
-      <div className="h-3.5 w-1/2 rounded bg-surface-container" />
+      <div className="h-5 w-3/4 rounded bg-surface-container rc-shimmer" />
+      <div className="h-6 w-1/3 rounded bg-surface-container rc-shimmer" />
+      <div className="h-3.5 w-1/2 rounded bg-surface-container rc-shimmer" />
     </div>
   </Card>
 );
