@@ -25,7 +25,7 @@ import {
 } from '../components/HomeDynamics';
 import { useShowroom } from '../components/ShowroomContext';
 import { BrandGridSkeleton, CarCardSkeleton } from '../components/Skeletons';
-import { fetchBrands, fetchCars, resolveAssetUrl } from '../lib/api';
+import { fetchBrands, fetchCars } from '../lib/api';
 import { useDocumentMeta } from '../lib/seo';
 
 const BUDGET_OPTIONS = [
@@ -170,9 +170,6 @@ export const HomePage: React.FC = () => {
 
   const featuredCars = featuredRes?.data ?? [];
   const tickerCars = recentTickerRes?.data ?? featuredCars;
-  const heroCarImage = resolveAssetUrl(
-    featuredCars[0]?.photos?.[0]?.url || '/seed-images/dzire-tour-s.svg'
-  );
 
   const brandSelectOptions = [
     { label: 'All Brands', value: '' },
@@ -310,20 +307,18 @@ export const HomePage: React.FC = () => {
                   : 'hidden xl:block xl:col-span-6 rc-hero-drive'
               }
             >
-              <div className="relative aspect-[4/3] w-full rounded-card overflow-hidden border border-white/15 shadow-toast bg-[#0D2B59]">
-                <img
-                  src={heroCarImage}
-                  alt="Royal Cars Kolathur featured showroom vehicle"
-                  width={800}
-                  height={600}
-                  fetchPriority="high"
-                  className="h-full w-full object-cover object-top"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-[#002046] via-[#002046]/35 to-transparent"
-                  aria-hidden="true"
-                />
-                <div className="absolute bottom-0 left-0 right-0 bg-[#002046]/90 backdrop-blur-sm px-5 py-4 border-t border-white/15 flex items-end justify-between gap-4">
+              <div className="w-full rounded-card overflow-hidden border border-white/15 shadow-toast bg-[#002046] flex flex-col">
+                <div className="relative aspect-[16/10] w-full bg-[#F5F7FB] overflow-hidden">
+                  <img
+                    src="/images/hero-showroom-car.jpg"
+                    alt="Royal Cars Kolathur showroom T-Board vehicle"
+                    width={736}
+                    height={491}
+                    fetchPriority="high"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
+                <div className="bg-[#002046] px-5 py-4 border-t border-white/15 flex items-end justify-between gap-4">
                   <div>
                     <span className="inline-flex rounded-pill bg-[#FFC83F] px-2.5 py-0.5 text-[11px] font-bold text-[#261A00] mb-1.5">
                       120-Point Inspected
