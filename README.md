@@ -129,7 +129,7 @@ npm run dev
 ### 3. Express API on Render
 1. Push this repository to GitHub (`main` branch).
 2. In **Render**, create a **Blueprint** from `render.yaml` (or create a Web Service):
-   - **Build Command:** `npm ci && npm run build:server && npm exec --workspace=server -- prisma generate`
+   - **Build Command:** `npm ci --include=dev && npm run prisma:generate && npm run build:server`
    - **Start Command:** `npm exec --workspace=server -- prisma migrate deploy && npm run start:server`
    - **Health Check Path:** `/api/health`
 3. Set secrets in Render Environment (`DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN`, `ADMIN_ORIGIN`, `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_SERVICE_ROLE_KEY`).
