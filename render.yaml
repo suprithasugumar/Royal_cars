@@ -28,3 +28,7 @@ services:
         value: car-photos
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
