@@ -1,15 +1,19 @@
-import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
+import dotenv from 'dotenv';
 import sharp from 'sharp';
 import { BUSINESS_INFO } from '@royal-cars/ui/business';
 
 const prisma = new PrismaClient();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const serverRoot = path.resolve(__dirname, '..');
+const repoRoot = path.resolve(serverRoot, '..');
+dotenv.config({ path: path.join(serverRoot, '.env') });
+dotenv.config({ path: path.join(repoRoot, '.env') });
 const SPIN_SEED_DIR = path.resolve(__dirname, '../seed-images/spin');
 
 function renderTurntableSvg(
@@ -125,6 +129,20 @@ function daysFromNow(days: number): Date {
 }
 
 async function main() {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+
+  if (!adminEmail || !adminPassword) {
+    throw new Error(
+      'Missing SEED_ADMIN_EMAIL or SEED_ADMIN_PASSWORD environment variables. Set both in .env (or host environment) before seeding.'
+    );
+  }
+  if (process.env.NODE_ENV === 'production' && adminPassword.length < 10) {
+    throw new Error(
+      'SEED_ADMIN_PASSWORD must be at least 10 characters long in production.'
+    );
+  }
+
   console.log('Seeding Royal Cars database...');
 
   // Clear existing data in dependency order so seeding is idempotent
@@ -136,11 +154,11 @@ async function main() {
   await prisma.staff.deleteMany();
 
   // 1. Manager Account
-  const passwordHash = await bcrypt.hash('ChangeMe123!', 12);
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
   const manager = await prisma.staff.create({
     data: {
       name: BUSINESS_INFO.contactPerson,
-      email: BUSINESS_INFO.managerEmail,
+      email: adminEmail.toLowerCase(),
       phone: BUSINESS_INFO.phoneDisplay,
       passwordHash,
       role: 'MANAGER',

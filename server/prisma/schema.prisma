@@ -1,15 +1,11 @@
-// Prisma schema for Royal Cars (SQLite by default; easy to switch to Postgres).
-// To switch to PostgreSQL later:
-// 1. Change provider = "postgresql"
-// 2. Point DATABASE_URL to your Postgres connection string
-// 3. Re-run `npx prisma migrate dev`
+// Prisma schema for Royal Cars (PostgreSQL — Neon / production ready)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

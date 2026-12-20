@@ -30,7 +30,9 @@ router.get('/cars', async (req, res, next) => {
     }
 
     if (query.brand) {
-      andConditions.push({ brand: { contains: query.brand } });
+      andConditions.push({
+        brand: { contains: query.brand, mode: 'insensitive' },
+      });
     }
     if (query.budgetMin !== undefined || query.budgetMax !== undefined) {
       andConditions.push({
@@ -42,7 +44,9 @@ router.get('/cars', async (req, res, next) => {
     }
     if (query.fuel) {
       if (query.fuel === 'Petrol' || query.fuel === 'CNG') {
-        andConditions.push({ fuelType: { contains: query.fuel } });
+        andConditions.push({
+          fuelType: { contains: query.fuel, mode: 'insensitive' },
+        });
       } else {
         andConditions.push({ fuelType: query.fuel });
       }
@@ -59,11 +63,11 @@ router.get('/cars', async (req, res, next) => {
     if (query.search) {
       andConditions.push({
         OR: [
-          { title: { contains: query.search } },
-          { brand: { contains: query.search } },
-          { model: { contains: query.search } },
-          { registrationNumber: { contains: query.search } },
-          { description: { contains: query.search } },
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { brand: { contains: query.search, mode: 'insensitive' } },
+          { model: { contains: query.search, mode: 'insensitive' } },
+          { registrationNumber: { contains: query.search, mode: 'insensitive' } },
+          { description: { contains: query.search, mode: 'insensitive' } },
         ],
       });
     }

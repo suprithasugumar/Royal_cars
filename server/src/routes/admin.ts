@@ -122,17 +122,17 @@ adminRouter.get('/cars', async (req, res, next) => {
           ? 'Diesel+CNG'
           : fuelRaw;
       if (canonicalFuel === 'Petrol' || canonicalFuel === 'CNG') {
-        where.fuelType = { contains: canonicalFuel };
+        where.fuelType = { contains: canonicalFuel, mode: 'insensitive' };
       } else {
         where.fuelType = canonicalFuel;
       }
     }
     if (search) {
       where.OR = [
-        { title: { contains: search } },
-        { brand: { contains: search } },
-        { model: { contains: search } },
-        { registrationNumber: { contains: search } },
+        { title: { contains: search, mode: 'insensitive' } },
+        { brand: { contains: search, mode: 'insensitive' } },
+        { model: { contains: search, mode: 'insensitive' } },
+        { registrationNumber: { contains: search, mode: 'insensitive' } },
       ];
     }
 
