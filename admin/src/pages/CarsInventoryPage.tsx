@@ -380,7 +380,7 @@ export const CarsInventoryPage: React.FC = () => {
                           alt={car.title}
                           loading="lazy"
                           className={cn(
-                            'h-full w-full object-cover',
+                            'h-full w-full object-contain',
                             isSold && 'opacity-60 grayscale-[35%]'
                           )}
                         />
@@ -550,7 +550,7 @@ export const CarsInventoryPage: React.FC = () => {
                               alt={car.title}
                               loading="lazy"
                               className={cn(
-                                'h-full w-full object-cover',
+                                'h-full w-full object-contain',
                                 isSold && 'opacity-60 grayscale-[35%]'
                               )}
                             />

@@ -250,7 +250,7 @@ export const Spin360UploadCard: React.FC<Spin360UploadCardProps> = ({
                   <img
                     src={f.url}
                     alt={`Spin frame ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain bg-surface-container"
                   />
                 </div>
                 <span className="absolute top-0.5 left-0.5 rounded bg-black/65 px-1 text-[9px] font-mono font-bold text-white">

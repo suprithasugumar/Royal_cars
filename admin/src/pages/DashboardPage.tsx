@@ -381,7 +381,7 @@ export const DashboardPage: React.FC = () => {
                           src={resolveAssetUrl(car.photos[0].url)}
                           alt={car.title}
                           loading="lazy"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       ) : null}
                     </div>

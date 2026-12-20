@@ -308,14 +308,14 @@ export const HomePage: React.FC = () => {
               }
             >
               <div className="w-full rounded-card overflow-hidden border border-white/15 shadow-toast bg-[#002046] flex flex-col">
-                <div className="relative aspect-[16/10] w-full bg-[#F5F7FB] overflow-hidden">
+                <div className="w-full bg-[#F5F7FB] dark:bg-[#0D1322] overflow-hidden">
                   <img
                     src="/images/hero-showroom-car.jpg"
                     alt="Royal Cars Kolathur showroom T-Board vehicle"
                     width={736}
                     height={491}
                     fetchPriority="high"
-                    className="h-full w-full object-cover object-center"
+                    className="block w-full h-auto max-h-[440px] object-contain mx-auto"
                   />
                 </div>
                 <div className="bg-[#002046] px-5 py-4 border-t border-white/15 flex items-end justify-between gap-4">

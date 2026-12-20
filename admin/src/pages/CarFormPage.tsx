@@ -684,11 +684,11 @@ export const CarFormPage: React.FC = () => {
                         dragIndex === idx && 'opacity-50 ring-2 ring-primary'
                       )}
                     >
-                      <div className="aspect-[4/3] w-full">
+                      <div className="aspect-[4/3] w-full bg-surface-container">
                         <img
                           src={photo.url}
                           alt={`Car photo ${idx + 1}`}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       </div>
 
@@ -846,22 +846,30 @@ export const CarFormPage: React.FC = () => {
                 Customer Website Card Preview
               </p>
               <div className="rounded-card border border-outline-variant bg-surface-card overflow-hidden shadow-card">
-                <div className="relative aspect-[4/3] w-full bg-surface-container">
+                <div className="relative aspect-[4/3] w-full bg-surface-container overflow-hidden">
                   {previewCover ? (
-                    <img
-                      src={previewCover}
-                      alt="Customer preview"
-                      className={cn(
-                        'h-full w-full object-cover',
-                        previewIsSold && 'opacity-60 grayscale-[35%]'
-                      )}
-                    />
+                    <>
+                      <img
+                        src={previewCover}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-xl opacity-30"
+                      />
+                      <img
+                        src={previewCover}
+                        alt="Customer preview"
+                        className={cn(
+                          'relative z-[1] h-full w-full object-contain',
+                          previewIsSold && 'opacity-60 grayscale-[35%]'
+                        )}
+                      />
+                    </>
                   ) : (
                     <div className="h-full w-full flex items-center justify-center text-xs text-on-surface-variant">
                       Upload a photo to preview
                     </div>
                   )}
-                  <div className="absolute top-2.5 left-2.5">
+                  <div className="absolute top-2.5 left-2.5 z-10">
                     {previewIsSold ? (
                       <Badge variant="sold">Sold</Badge>
                     ) : (

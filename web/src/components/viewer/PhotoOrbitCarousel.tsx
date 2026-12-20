@@ -134,17 +134,24 @@ export const PhotoOrbitCarousel: React.FC<PhotoOrbitCarouselProps> = ({
                 zIndex: 10 - absOffset,
               }}
               className={cn(
-                'absolute inset-y-4 w-[84%] max-w-[540px] rounded-card overflow-hidden border border-outline-variant bg-surface-card shadow-card-hover transition-all duration-300 ease-out',
+                'absolute inset-y-4 w-[84%] max-w-[540px] rounded-card overflow-hidden border border-outline-variant bg-surface-container/90 shadow-card-hover transition-all duration-300 ease-out flex items-center justify-center',
                 idx !== activeIndex && 'cursor-pointer'
               )}
             >
+              <img
+                src={resolveAssetUrl(photo.url)}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-xl opacity-25"
+              />
               <img
                 src={resolveAssetUrl(photo.url)}
                 srcSet={resolvePhotoSrcSet(photo.url)}
                 sizes="(max-width: 1023px) 85vw, 540px"
                 alt={`${title} photo ${idx + 1} of ${total}`}
                 draggable={false}
-                className="h-full w-full object-cover pointer-events-none"
+                className="relative z-[1] h-full w-full object-contain pointer-events-none"
               />
             </div>
           );
@@ -210,7 +217,7 @@ export const PhotoOrbitCarousel: React.FC<PhotoOrbitCarouselProps> = ({
                 srcSet={resolvePhotoSrcSet(p.url)}
                 sizes="64px"
                 alt={`${title} thumb ${idx + 1}`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain bg-surface-container"
               />
             </button>
           ))}

@@ -611,13 +611,21 @@ export const CarDetailModal: React.FC<CarDetailModalProps> = ({
                               onClick={() => onSelectCar(sim.id)}
                               className="text-left rounded-card border border-outline-variant bg-surface-container/40 hover:bg-surface-container overflow-hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
                             >
-                              <div className="aspect-[4/3] w-full bg-surface-container overflow-hidden">
+                              <div className="relative aspect-[4/3] w-full bg-surface-container overflow-hidden">
                                 {sim.photos[0] && (
-                                  <img
-                                    src={resolveAssetUrl(sim.photos[0].url)}
-                                    alt={sim.title}
-                                    className="h-full w-full object-cover"
-                                  />
+                                  <>
+                                    <img
+                                      src={resolveAssetUrl(sim.photos[0].url)}
+                                      alt=""
+                                      aria-hidden="true"
+                                      className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-lg opacity-25"
+                                    />
+                                    <img
+                                      src={resolveAssetUrl(sim.photos[0].url)}
+                                      alt={sim.title}
+                                      className="relative z-[1] h-full w-full object-contain"
+                                    />
+                                  </>
                                 )}
                               </div>
                               <div className="p-2 flex flex-col gap-0.5">

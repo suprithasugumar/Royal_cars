@@ -94,19 +94,32 @@ export const CarCard: React.FC<CarCardProps> = ({
         >
           <div className="relative aspect-[4/3] w-full bg-surface-container overflow-hidden">
             {coverUrl ? (
-              <img
-                src={coverUrl}
-                srcSet={coverSrcSet}
-                sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-                alt={`${car.title} — T-Board commercial car at Royal Cars Kolathur`}
-                loading={priority ? 'eager' : 'lazy'}
-                decoding="async"
-                fetchPriority={priority ? 'high' : 'auto'}
-                className={cn(
-                  'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105',
-                  isSold && 'opacity-60 grayscale-[35%]'
-                )}
-              />
+              <>
+                <img
+                  src={coverUrl}
+                  alt=""
+                  aria-hidden="true"
+                  loading={priority ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className={cn(
+                    'pointer-events-none absolute inset-0 h-full w-full object-cover scale-110 blur-xl opacity-30',
+                    isSold && 'opacity-15 grayscale-[35%]'
+                  )}
+                />
+                <img
+                  src={coverUrl}
+                  srcSet={coverSrcSet}
+                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                  alt={`${car.title} — T-Board commercial car at Royal Cars Kolathur`}
+                  loading={priority ? 'eager' : 'lazy'}
+                  decoding="async"
+                  fetchPriority={priority ? 'high' : 'auto'}
+                  className={cn(
+                    'relative z-[1] h-full w-full object-contain transition-transform duration-300 group-hover:scale-105',
+                    isSold && 'opacity-60 grayscale-[35%]'
+                  )}
+                />
+              </>
             ) : (
               <div className="h-full w-full flex items-center justify-center text-xs text-on-surface-variant">
                 Photo coming soon
@@ -114,7 +127,7 @@ export const CarCard: React.FC<CarCardProps> = ({
             )}
 
             {/* Top-left board / sold badges */}
-            <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+            <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
               {isSold ? (
                 <m.span
                   initial={reducedMotion ? undefined : { scale: 0.85, opacity: 0 }}
@@ -136,14 +149,14 @@ export const CarCard: React.FC<CarCardProps> = ({
 
             {/* Top-right featured badge */}
             {!isSold && showFeaturedBadge && car.featured && (
-              <div className="absolute top-3 right-3">
+              <div className="absolute top-3 right-3 z-10">
                 <Badge variant="featured">Featured</Badge>
               </div>
             )}
 
             {/* Bottom-right 360° / 3D indicator */}
             {(has3dModel || has360) && (
-              <div className="absolute bottom-2.5 right-2.5">
+              <div className="absolute bottom-2.5 right-2.5 z-10">
                 <span className="inline-flex items-center gap-1 rounded-pill bg-[#002046]/85 backdrop-blur-sm text-white px-2.5 py-1 text-[10px] font-bold shadow-card">
                   {has3dModel ? (
                     <>
