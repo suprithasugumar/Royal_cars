@@ -33,9 +33,9 @@ export function resolveAssetUrl(url: string | undefined | null): string {
 export function resolvePhotoSrcSet(url: string | undefined | null): string | undefined {
   if (!url) return undefined;
   const resolved = resolveAssetUrl(url);
-  if (!/-800w\.webp$/i.test(resolved)) return undefined;
+  if (!/-800w\.webp(\?.*)?$/i.test(resolved)) return undefined;
   return [400, 800, 1200]
-    .map((w) => `${resolved.replace(/-800w\.webp$/i, `-${w}w.webp`)} ${w}w`)
+    .map((w) => `${resolved.replace(/-800w\.webp(\?.*)?$/i, `-${w}w.webp$1`)} ${w}w`)
     .join(', ');
 }
 

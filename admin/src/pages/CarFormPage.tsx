@@ -649,7 +649,7 @@ export const CarFormPage: React.FC = () => {
                 <label className="cursor-pointer">
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    accept="image/jpeg,image/png,image/webp"
                     multiple
                     onChange={handleFilesSelected}
                     className="sr-only"

@@ -6,18 +6,17 @@ import path from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
 import multer from 'multer';
 import sharp from 'sharp';
-import { env } from '../config/env.js';
 import { HttpError } from '../lib/errors.js';
-
-fs.mkdirSync(env.UPLOAD_DIR, { recursive: true });
+import { deleteMediaObjectsByUrl, saveMediaObject } from '../lib/storage.js';
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
   'image/png',
   'image/webp',
-  'image/avif',
 ]);
+
+const ALLOWED_SHARP_FORMATS = new Set(['jpeg', 'png', 'webp']);
 
 const ALLOWED_VIDEO_MIME_TYPES = new Set([
   'video/mp4',
@@ -39,7 +38,7 @@ export const carPhotoUpload = multer({
       cb(
         new HttpError(
           400,
-          `Unsupported file type "${file.mimetype}". Allowed: JPEG, PNG, WebP, AVIF.`
+          `Unsupported file type "${file.mimetype}". Allowed: JPEG, PNG, WebP.`
         )
       );
       return;
@@ -59,7 +58,7 @@ export const spinFrameUpload = multer({
       cb(
         new HttpError(
           400,
-          `Unsupported spin frame type "${file.mimetype}". Allowed: JPEG, PNG, WebP, AVIF.`
+          `Unsupported spin frame type "${file.mimetype}". Allowed: JPEG, PNG, WebP.`
         )
       );
       return;
@@ -96,78 +95,101 @@ export const modelGlbUpload = multer({
   },
 });
 
-/**
- * Generates 400px, 800px, and 1200px WebP variants in UPLOAD_DIR using sharp.
- * Returns the primary 800w URL (`/uploads/car-<id>-800w.webp`).
- */
-export async function processAndSaveCarPhoto(buffer: Buffer): Promise<string> {
-  await fs.promises.mkdir(env.UPLOAD_DIR, { recursive: true });
-  const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
-  const baseName = `car-${unique}`;
-
-  try {
-    await Promise.all(
-      PHOTO_VARIANT_WIDTHS.map(async (width) => {
-        const fileName = `${baseName}-${width}w.webp`;
-        const outPath = path.join(env.UPLOAD_DIR, fileName);
-        await sharp(buffer)
-          .rotate()
-          .resize({ width, withoutEnlargement: true })
-          .webp({ quality: 82 })
-          .toFile(outPath);
-      })
+async function assertValidImageBuffer(buffer: Buffer): Promise<void> {
+  const meta = await sharp(buffer).metadata();
+  if (!meta.format || !ALLOWED_SHARP_FORMATS.has(meta.format)) {
+    throw new HttpError(
+      400,
+      'Invalid image content. Only JPEG, PNG, and WebP images are allowed.'
     );
-  } catch (err) {
-    await Promise.all(
-      PHOTO_VARIANT_WIDTHS.map((width) =>
-        fs.promises
-          .unlink(path.join(env.UPLOAD_DIR, `${baseName}-${width}w.webp`))
-          .catch(() => undefined)
-      )
-    );
-    throw new HttpError(400, 'Invalid or unreadable image file', err);
   }
-
-  return `/uploads/${baseName}-800w.webp`;
 }
 
 /**
- * Generates 800px and 1600px WebP variants for a 360° spin frame.
+ * Generates 400px, 800px, and 1200px WebP variants and uploads to cloud storage (or UPLOAD_DIR in local dev).
+ * Returns the primary 800w URL.
+ */
+export async function processAndSaveCarPhoto(buffer: Buffer): Promise<string> {
+  const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+  const baseName = `car-${unique}`;
+  const uploadedUrls: string[] = [];
+
+  try {
+    await assertValidImageBuffer(buffer);
+    let url800 = '';
+
+    for (const width of PHOTO_VARIANT_WIDTHS) {
+      const fileName = `${baseName}-${width}w.webp`;
+      const outBuffer = await sharp(buffer)
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer();
+      const url = await saveMediaObject({
+        fileName,
+        buffer: outBuffer,
+        contentType: 'image/webp',
+      });
+      uploadedUrls.push(url);
+      if (width === 800) {
+        url800 = url;
+      }
+    }
+
+    return url800 || uploadedUrls[0];
+  } catch (err) {
+    if (uploadedUrls.length > 0) {
+      await Promise.all(
+        uploadedUrls.map((u) => deleteMediaObjectsByUrl(u).catch(() => undefined))
+      );
+    }
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(400, 'Invalid or unreadable image file', err);
+  }
+}
+
+/**
+ * Generates 800px and 1600px WebP variants for a 360° spin frame and stores them in cloud storage / local fallback.
  */
 export async function processAndSaveSpinFrame(
   buffer: Buffer
 ): Promise<{ url: string; urlSmall: string }> {
-  await fs.promises.mkdir(env.UPLOAD_DIR, { recursive: true });
   const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
   const baseName = `spin-${unique}`;
+  const uploadedUrls: string[] = [];
 
   try {
-    await Promise.all(
-      SPIN_VARIANT_WIDTHS.map(async (width) => {
-        const fileName = `${baseName}-${width}w.webp`;
-        const outPath = path.join(env.UPLOAD_DIR, fileName);
-        await sharp(buffer)
-          .rotate()
-          .resize({ width, withoutEnlargement: true })
-          .webp({ quality: 80 })
-          .toFile(outPath);
-      })
-    );
+    await assertValidImageBuffer(buffer);
+    let urlLarge = '';
+    let urlSmall = '';
+
+    for (const width of SPIN_VARIANT_WIDTHS) {
+      const fileName = `${baseName}-${width}w.webp`;
+      const outBuffer = await sharp(buffer)
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toBuffer();
+      const url = await saveMediaObject({
+        fileName,
+        buffer: outBuffer,
+        contentType: 'image/webp',
+      });
+      uploadedUrls.push(url);
+      if (width === 1600) urlLarge = url;
+      if (width === 800) urlSmall = url;
+    }
+
+    return { url: urlLarge, urlSmall };
   } catch (err) {
-    await Promise.all(
-      SPIN_VARIANT_WIDTHS.map((width) =>
-        fs.promises
-          .unlink(path.join(env.UPLOAD_DIR, `${baseName}-${width}w.webp`))
-          .catch(() => undefined)
-      )
-    );
+    if (uploadedUrls.length > 0) {
+      await Promise.all(
+        uploadedUrls.map((u) => deleteMediaObjectsByUrl(u).catch(() => undefined))
+      );
+    }
+    if (err instanceof HttpError) throw err;
     throw new HttpError(400, 'Invalid or unreadable spin frame image', err);
   }
-
-  return {
-    url: `/uploads/${baseName}-1600w.webp`,
-    urlSmall: `/uploads/${baseName}-800w.webp`,
-  };
 }
 
 function runCommandWithStderr(
@@ -309,55 +331,21 @@ export async function validateAndSaveGlbModel(buffer: Buffer): Promise<string> {
     );
   }
 
-  await fs.promises.mkdir(env.UPLOAD_DIR, { recursive: true });
   const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
   const filename = `model-${unique}.glb`;
-  await fs.promises.writeFile(path.join(env.UPLOAD_DIR, filename), buffer);
-  return `/uploads/${filename}`;
+  return saveMediaObject({
+    fileName: filename,
+    buffer,
+    contentType: 'model/gltf-binary',
+  });
 }
 
 /**
- * Safely deletes an uploaded file (and any 400w/800w/1200w/1600w sibling variants) under /uploads.
- * Never touches /seed-images or paths outside UPLOAD_DIR.
+ * Safely deletes an uploaded file (and any 400w/800w/1200w/1600w sibling variants)
+ * from Supabase Storage or local UPLOAD_DIR.
  */
 export async function safeDeleteUploadedFile(
   url: string | null | undefined
 ): Promise<void> {
-  if (!url || !url.startsWith('/uploads/')) {
-    return;
-  }
-  const filename = path.basename(url);
-  const fullPath = path.resolve(env.UPLOAD_DIR, filename);
-  if (!fullPath.startsWith(env.UPLOAD_DIR)) {
-    return;
-  }
-
-  const targets = new Set<string>([fullPath]);
-  const variantMatch = filename.match(/^(.*)-(400|800|1200|1600)w\.webp$/);
-  if (variantMatch) {
-    const baseName = variantMatch[1];
-    for (const width of [400, 800, 1200, 1600]) {
-      targets.add(path.resolve(env.UPLOAD_DIR, `${baseName}-${width}w.webp`));
-    }
-  }
-
-  await Promise.all(
-    Array.from(targets).map(async (target) => {
-      for (let attempt = 0; attempt < 4; attempt++) {
-        try {
-          await fs.promises.unlink(target);
-          return;
-        } catch (err: unknown) {
-          const code = (err as NodeJS.ErrnoException).code;
-          if (code === 'ENOENT') return;
-          if ((code === 'EPERM' || code === 'EBUSY') && attempt < 3) {
-            await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
-            continue;
-          }
-          console.warn(`Failed to unlink uploaded file ${target}:`, err);
-          return;
-        }
-      }
-    })
-  );
+  await deleteMediaObjectsByUrl(url);
 }

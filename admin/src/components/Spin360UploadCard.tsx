@@ -178,7 +178,7 @@ export const Spin360UploadCard: React.FC<Spin360UploadCardProps> = ({
       >
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept="image/jpeg,image/png,image/webp"
           multiple
           onChange={(e) => {
             const list = Array.from(e.target.files ?? []);
