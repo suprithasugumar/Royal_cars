@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: royal-cars-api
+    runtime: node
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    buildCommand: npm ci && npm run build:server && npm exec --workspace=server -- prisma generate
+    startCommand: npm exec --workspace=server -- prisma migrate deploy && npm run start:server
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: WEB_ORIGIN
+        sync: false
+      - key: ADMIN_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: car-photos
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
