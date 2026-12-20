@@ -33,12 +33,24 @@ export function signAuthToken(
   });
 }
 
-export function getAuthCookieOptions(rememberMe = true): CookieOptions {
+export function getClearCookieOptions(
+  nodeEnv: string = env.NODE_ENV
+): CookieOptions {
+  const isProd = nodeEnv === 'production';
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/',
+  };
+}
+
+export function getAuthCookieOptions(
+  rememberMe = true,
+  nodeEnv: string = env.NODE_ENV
+): CookieOptions {
+  return {
+    ...getClearCookieOptions(nodeEnv),
     ...(rememberMe ? { maxAge: 7 * 24 * 60 * 60 * 1000 } : {}),
   };
 }

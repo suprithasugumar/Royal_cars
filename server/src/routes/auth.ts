@@ -5,9 +5,11 @@ import { HttpError } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import {
   getAuthCookieOptions,
+  getClearCookieOptions,
   requireAuth,
   signAuthToken,
 } from '../middleware/auth.js';
+import { createCsrfProtection } from '../middleware/csrf.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import { loginSchema } from '../schemas/validation.js';
 
@@ -60,13 +62,8 @@ authRouter.post('/login', authLimiter, async (req, res, next) => {
 /**
  * POST /api/auth/logout
  */
-authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(env.COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
-    path: '/',
-  });
+authRouter.post('/logout', createCsrfProtection(), (_req, res) => {
+  res.clearCookie(env.COOKIE_NAME, getClearCookieOptions());
   res.json({ ok: true });
 });
 
