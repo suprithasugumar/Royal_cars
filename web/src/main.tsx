@@ -19,7 +19,7 @@ const queryClient = new QueryClient({
 // Kick off route-critical API fetches in parallel with lazy chunk loading
 const routeCarMatch = window.location.pathname.match(/^\/cars\/([^/]+)$/);
 void queryClient.prefetchQuery({
-  queryKey: ['settings', 'public'],
+  queryKey: ['public-settings'],
   queryFn: fetchPublicSettings,
 });
 if (routeCarMatch?.[1]) {

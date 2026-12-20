@@ -31,15 +31,17 @@ export const WordRevealHeading: React.FC<{
   }
 
   return (
-    <h1 className={className}>
+    <h1 className={className} aria-label={text}>
       {words.map((word, idx) => (
-        <span
-          key={`${word}-${idx}`}
-          style={{ animationDelay: `${idx * 40}ms` }}
-          className="rc-word-rise inline-block mr-[0.26em] last:mr-0"
-        >
-          {word}
-        </span>
+        <React.Fragment key={`${word}-${idx}`}>
+          <span
+            style={{ animationDelay: `${idx * 40}ms` }}
+            className="rc-word-rise inline-block"
+          >
+            {word}
+          </span>
+          {idx < words.length - 1 ? ' ' : null}
+        </React.Fragment>
       ))}
     </h1>
   );

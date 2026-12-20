@@ -181,7 +181,16 @@ export const CarFormPage: React.FC = () => {
 
   const watched = watch();
   const savedBypassRef = React.useRef(false);
-  const hasUnsavedChanges = isDirty || pendingPhotos.length > 0;
+  const hasUnsavedChanges =
+    isDirty ||
+    pendingPhotos.length > 0 ||
+    pendingSpinFrames.length > 0 ||
+    pendingSpinVideo !== null ||
+    pendingGlbModel !== null;
+
+  React.useEffect(() => {
+    savedBypassRef.current = false;
+  }, [id]);
 
   React.useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -396,26 +405,87 @@ export const CarFormPage: React.FC = () => {
         navigate('/cars');
       } else {
         const created = await createAdminCar(payload);
-        if (pendingPhotos.length > 0) {
-          await uploadCarPhotos(
-            created.id,
-            pendingPhotos.map((p) => p.file)
-          );
-        }
-        if (pendingSpinVideo) {
-          await uploadSpinVideo(created.id, pendingSpinVideo);
-        } else if (pendingSpinFrames.length > 0) {
-          await uploadSpinFrames(
-            created.id,
-            pendingSpinFrames.map((f) => f.file),
-            'replace'
-          );
-        }
-        if (pendingGlbModel) {
-          await uploadModelGlb(created.id, pendingGlbModel);
-        }
         queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
         queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+
+        const mediaSteps: Array<{ label: string; run: () => Promise<unknown> }> = [];
+        if (pendingPhotos.length > 0) {
+          mediaSteps.push({
+            label: 'photos',
+            run: async () => {
+              const uploaded = await uploadCarPhotos(
+                created.id,
+                pendingPhotos.map((p) => p.file)
+              );
+              setPendingPhotos([]);
+              return uploaded;
+            },
+          });
+        }
+        if (pendingSpinVideo) {
+          mediaSteps.push({
+            label: '360° walkaround video',
+            run: async () => {
+              const frames = await uploadSpinVideo(created.id, pendingSpinVideo);
+              setPendingSpinVideo(null);
+              return frames;
+            },
+          });
+        } else if (pendingSpinFrames.length > 0) {
+          mediaSteps.push({
+            label: '360° walkaround frames',
+            run: async () => {
+              const frames = await uploadSpinFrames(
+                created.id,
+                pendingSpinFrames.map((f) => f.file),
+                'replace'
+              );
+              setPendingSpinFrames([]);
+              return frames;
+            },
+          });
+        }
+        if (pendingGlbModel) {
+          mediaSteps.push({
+            label: '3D GLB model',
+            run: async () => {
+              const model = await uploadModelGlb(created.id, pendingGlbModel);
+              setPendingGlbModel(null);
+              return model;
+            },
+          });
+        }
+
+        const failedLabels: string[] = [];
+        let firstErrorMessage = '';
+        for (const step of mediaSteps) {
+          try {
+            await step.run();
+          } catch (mediaErr) {
+            failedLabels.push(step.label);
+            if (!firstErrorMessage) {
+              firstErrorMessage = (mediaErr as Error).message;
+            }
+          }
+        }
+
+        if (failedLabels.length > 0) {
+          // Vehicle already exists in DB; move to its edit page so retries never create a duplicate car
+          setPendingPhotos([]);
+          setPendingSpinFrames([]);
+          setPendingSpinVideo(null);
+          setPendingGlbModel(null);
+          queryClient.invalidateQueries({ queryKey: ['admin-car', created.id] });
+          pushToast({
+            tone: 'warning',
+            title: 'Vehicle saved, but some media uploads failed',
+            description: `Could not upload ${failedLabels.join(', ')} (${firstErrorMessage}). Already uploaded files were preserved — re-upload remaining media here.`,
+          });
+          savedBypassRef.current = true;
+          navigate(`/cars/${created.id}/edit`, { replace: true });
+          return;
+        }
+
         pushToast({ tone: 'success', title: 'Vehicle added to inventory!' });
         savedBypassRef.current = true;
         navigate('/cars');
