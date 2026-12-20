@@ -70,7 +70,7 @@ Copy `.env.example` to `.env` (at the repo root) and `server/.env` for local dev
 ## Local Development Setup
 
 ### Prerequisites
-- Node.js 20+ and npm 10+
+- Node.js 22+ and npm 10+
 - A PostgreSQL database (local PostgreSQL or a Neon development branch)
 
 ### Steps
@@ -138,7 +138,7 @@ npm run dev
 ### 4. Customer Website (`/web`) on Cloudflare Pages
 - Connect GitHub repo -> **Production branch:** `main`
 - **Root directory:** `/`
-- **Build command:** `npm ci && npm run build:web`
+- **Build command:** `npm ci --include=dev && npm run build:web`
 - **Build output directory:** `web/dist`
 - **Environment variable:** `VITE_API_URL=https://royal-cars-api.onrender.com/api`
 - `web/public/_redirects` is included (`/* /index.html 200`) for clean SPA deep links like `/cars/:id`.
@@ -146,7 +146,7 @@ npm run dev
 ### 5. Staff Admin Panel (`/admin`) on Cloudflare Pages
 - Connect the same GitHub repo as a second Cloudflare Pages project -> **Production branch:** `main`
 - **Root directory:** `/`
-- **Build command:** `npm ci && npm run build:admin`
+- **Build command:** `npm ci --include=dev && npm run build:admin`
 - **Build output directory:** `admin/dist`
 - **Environment variables:**
   - `VITE_API_URL=https://royal-cars-api.onrender.com/api`

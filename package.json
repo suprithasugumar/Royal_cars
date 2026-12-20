@@ -2,6 +2,9 @@
   "name": "royal-cars",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "description": "Monorepo for Royal Cars, Kolathur, Chennai — REST API, customer website, staff admin panel, and shared UI kit.",
   "workspaces": [
     "server",
