@@ -12,7 +12,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test src/__tests__/*.test.ts"
+    "test": "tsx --test src/__tests__/security.test.ts",
+    "test:integration": "tsx --test src/__tests__/api.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",

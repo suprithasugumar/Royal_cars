@@ -38,6 +38,15 @@ interface EnquiryDto {
   status: string;
 }
 
+const TEST_ADMIN_EMAIL =
+  process.env.SEED_ADMIN_EMAIL?.trim() || 'balaji@royalcars.in';
+const TEST_ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD?.trim();
+if (!TEST_ADMIN_PASSWORD) {
+  throw new Error(
+    'SEED_ADMIN_PASSWORD must be set in environment when running PostgreSQL integration tests (api.test.ts).'
+  );
+}
+
 const app = createApp();
 const agent = request.agent(app);
 
@@ -297,9 +306,9 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
   // Valid login sets httpOnly cookie & does not leak passwordHash
   const loginRes = await agent
     .post('/api/auth/login')
-    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!', rememberMe: true })
+    .send({ email: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASSWORD, rememberMe: true })
     .expect(200);
-  assert.equal(loginRes.body.staff.email, 'balaji@royalcars.in');
+  assert.equal(loginRes.body.staff.email, TEST_ADMIN_EMAIL);
   assert.equal(loginRes.body.staff.name, 'Balaji N');
   assert.equal(loginRes.body.staff.passwordHash, undefined);
   const setCookie = loginRes.headers['set-cookie'];
@@ -309,7 +318,7 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
   const sessionAgent = request.agent(app);
   const sessionLoginRes = await sessionAgent
     .post('/api/auth/login')
-    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!', rememberMe: false })
+    .send({ email: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASSWORD, rememberMe: false })
     .expect(200);
   const sessionCookie = sessionLoginRes.headers['set-cookie'];
   assert.ok(sessionCookie && sessionCookie.some((c: string) => c.includes('HttpOnly') && !c.includes('Max-Age')));
@@ -579,7 +588,7 @@ test('Admin Petrol+CNG CRUD, 360 spin frames, video extraction, and GLB model en
   const adminAgent = request.agent(app);
   await adminAgent
     .post('/api/auth/login')
-    .send({ email: 'balaji@royalcars.in', password: 'ChangeMe123!' })
+    .send({ email: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASSWORD })
     .expect(200);
 
   // Create a Petrol + CNG car
