@@ -59,8 +59,8 @@ Copy `.env.example` to `.env` (at the repo root) and `server/.env` for local dev
 | `SUPABASE_URL` | Yes | Supabase project URL (`https://<ref>.supabase.co`) |
 | `SUPABASE_STORAGE_BUCKET` | Yes | Supabase Storage bucket name (recommended `car-photos`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-side Supabase key (API only; **never expose in `/web` or `/admin`**) |
-| `SEED_ADMIN_EMAIL` | For seeding | Initial manager email created by `npm run prisma:seed` |
-| `SEED_ADMIN_PASSWORD` | For seeding | Initial manager password (min 10 chars in production; **change immediately after first login**) |
+| `SEED_ADMIN_EMAIL` | Initial setup | Email for one-time `prisma:init-admin` (or local `prisma:seed`) |
+| `SEED_ADMIN_PASSWORD` | Initial setup | Password for one-time `prisma:init-admin` (min 10 chars + letter & number in prod; rotate in `/account` after login) |
 | `UPLOAD_DIR` | Local fallback | Local upload folder used only when `SUPABASE_*` vars are omitted in dev/test |
 | `VITE_API_URL` | Yes (frontends) | Public API URL ending in `/api` (e.g. `https://royal-cars-api.onrender.com/api`) |
 | `VITE_WEB_URL` | Yes (`/admin`) | Public customer site URL for "View Website" link |
@@ -113,12 +113,13 @@ npm run dev
 ## Cloud Deployment Guide (100% Free Tier)
 
 ### 1. Neon PostgreSQL Database
-1. Create a free project in **Neon** and copy the pooled/direct `DATABASE_URL` (`?sslmode=require`).
-2. Run migrations and initial seed from a trusted environment pointing `DATABASE_URL`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` to Neon:
+1. Create a free project in **Neon** and copy the **direct** (non-pooler) `DATABASE_URL` (`?sslmode=require`) so `prisma migrate deploy` can acquire PostgreSQL migration locks cleanly.
+2. Apply migrations and run the **non-destructive one-time Manager setup** (`prisma:init-admin`) from a trusted environment (locally or in Render's Shell tab after deploy) with `DATABASE_URL`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` set:
    ```bash
    npm exec --workspace=server -- prisma migrate deploy
-   npm run prisma:seed
+   npm run prisma:init-admin
    ```
+   > **Warning:** Never run `npm run prisma:seed` against production! `prisma:seed` is for local demo setup only and clears existing cars, photos, enquiries, sell requests, and staff. `npm run prisma:init-admin` safely creates the initial `MANAGER` only if none exists and never modifies or deletes existing data.
 
 ### 2. Supabase Storage Bucket
 1. Create a free project in **Supabase** -> **Storage** -> create bucket `car-photos` with **Public bucket** enabled (allows read-only HTTPS delivery of car photos & `.glb` files).
@@ -158,8 +159,9 @@ npm run dev
 
 ## Admin Account Setup & Security Notes
 
-- Admin accounts are created exclusively in PostgreSQL via `prisma:seed` (using `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`) or direct DB management — there is no public admin sign-up route.
-- Auth tokens use `httpOnly` JWT cookies (`SameSite=None; Secure` in production, `SameSite=Lax` locally).
+- In production, create the first `MANAGER` account **once** using `npm run prisma:init-admin` (reads `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, uses `bcryptjs` cost `12`, initializes `tokenVersion: 0`, and skips without modifying anything if a `MANAGER` already exists). This is intentionally a manual one-time command and is never executed automatically on server boot.
+- Once signed in, both `MANAGER` and `STAFF` users can change their own email and password safely in the admin panel at `/account`.
+- Auth tokens use `httpOnly` JWT cookies (`SameSite=None; Secure` in production, `SameSite=Lax` locally) with `tokenVersion` checks to invalidate older sessions after email or password changes.
 - Cookie-authenticated admin mutations (`POST`, `PUT`, `PATCH`, `DELETE`) enforce Origin/Referer verification + `X-Requested-With` custom-header CSRF protection.
 - Image uploads strictly validate JPEG, PNG, and WebP MIME headers + image metadata via `sharp` (max 5 MB per image), strip metadata, and store WebP variants in Supabase Storage.
 

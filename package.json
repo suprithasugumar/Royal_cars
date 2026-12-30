@@ -28,6 +28,7 @@
     "prisma:generate": "npm run prisma:generate --workspace=server",
     "prisma:migrate": "npm run prisma:migrate --workspace=server",
     "prisma:seed": "npm run prisma:seed --workspace=server",
+    "prisma:init-admin": "npm run prisma:init-admin --workspace=server",
     "test": "npm test --workspace=packages/ui && npm test --workspace=server"
   },
   "devDependencies": {

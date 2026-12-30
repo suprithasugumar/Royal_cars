@@ -24,6 +24,7 @@ import {
   validateAndSaveGlbModel,
 } from '../middleware/upload.js';
 import { createAuthRouter, type AuthStaffRecord, type AuthStore } from '../routes/auth.js';
+import { ensureInitialManager, type InitAdminStore } from '../lib/initAdmin.js';
 
 test('buildEnvConfig enforces strict secrets & config in production', () => {
   const validProdEnv = {
@@ -504,4 +505,122 @@ test('Admin account management enforces CSRF, auth, current password check, dupl
     .patch('/api/auth/password')
     .send({ currentPassword: 'Wrong1', newPassword: 'ValidPass123' })
     .expect(429);
+});
+
+test('ensureInitialManager creates initial MANAGER once non-destructively with bcrypt & tokenVersion=0', async () => {
+  const staffRows: Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    passwordHash: string;
+    role: string;
+    tokenVersion: number;
+  }> = [];
+  let hasSettings = false;
+  let createCalls = 0;
+
+  const store: InitAdminStore = {
+    async findExistingManager() {
+      const m = staffRows.find((s) => s.role === 'MANAGER');
+      return m ? { id: m.id, email: m.email } : null;
+    },
+    async findByEmail(email) {
+      const found = staffRows.find((s) => s.email === email);
+      return found ? { id: found.id, email: found.email, role: found.role } : null;
+    },
+    async createManager(data) {
+      createCalls += 1;
+      const row = { id: `mgr-${createCalls}`, ...data };
+      staffRows.push(row);
+      return { id: row.id, email: row.email };
+    },
+    async ensureDefaultShowroomSettings() {
+      if (hasSettings) return false;
+      hasSettings = true;
+      return true;
+    },
+  };
+
+  // Fails when env credentials are missing
+  await assert.rejects(
+    () => ensureInitialManager(store, { rawEmail: '', rawPassword: '', nodeEnv: 'production' }),
+    /Missing SEED_ADMIN_EMAIL/
+  );
+
+  // Fails weak password in production
+  await assert.rejects(
+    () =>
+      ensureInitialManager(store, {
+        rawEmail: 'Balaji@RoyalCars.in',
+        rawPassword: 'short',
+        nodeEnv: 'production',
+      }),
+    /at least 10 characters/
+  );
+  await assert.rejects(
+    () =>
+      ensureInitialManager(store, {
+        rawEmail: 'Balaji@RoyalCars.in',
+        rawPassword: 'onlyletterspassword',
+        nodeEnv: 'production',
+      }),
+    /letter and one number/
+  );
+  assert.equal(staffRows.length, 0);
+
+  // Creates initial MANAGER when none exists
+  const firstRun = await ensureInitialManager(store, {
+    rawEmail: 'Balaji@RoyalCars.in',
+    rawPassword: 'StrongInitPassword9',
+    nodeEnv: 'production',
+  });
+  assert.equal(firstRun.created, true);
+  assert.equal(firstRun.reason, 'created');
+  assert.equal(firstRun.email, 'balaji@royalcars.in');
+  assert.equal(firstRun.settingsInitialized, true);
+  assert.equal(staffRows.length, 1);
+  assert.equal(staffRows[0].role, 'MANAGER');
+  assert.equal(staffRows[0].tokenVersion, 0);
+  assert.equal(
+    await bcrypt.compare('StrongInitPassword9', staffRows[0].passwordHash),
+    true
+  );
+
+  const originalHash = staffRows[0].passwordHash;
+
+  // Second run skips cleanly and NEVER overwrites existing manager or password or settings
+  const secondRun = await ensureInitialManager(store, {
+    rawEmail: 'other@royalcars.in',
+    rawPassword: 'DifferentPassword99',
+    nodeEnv: 'production',
+  });
+  assert.equal(secondRun.created, false);
+  assert.equal(secondRun.reason, 'manager_exists');
+  assert.equal(secondRun.email, 'balaji@royalcars.in');
+  assert.equal(secondRun.settingsInitialized, false);
+  assert.equal(staffRows.length, 1);
+  assert.equal(staffRows[0].passwordHash, originalHash);
+  assert.equal(createCalls, 1);
+
+  // Never overwrites if email already exists on a STAFF row
+  staffRows.length = 0;
+  staffRows.push({
+    id: 'staff-1',
+    name: 'Staff',
+    email: 'staff@royalcars.in',
+    phone: '+91 99628 00001',
+    passwordHash: 'existing-hash',
+    role: 'STAFF',
+    tokenVersion: 3,
+  });
+  const duplicateEmailRun = await ensureInitialManager(store, {
+    rawEmail: 'staff@royalcars.in',
+    rawPassword: 'StrongInitPassword9',
+    nodeEnv: 'production',
+  });
+  assert.equal(duplicateEmailRun.created, false);
+  assert.equal(duplicateEmailRun.reason, 'email_exists');
+  assert.equal(staffRows.length, 1);
+  assert.equal(staffRows[0].passwordHash, 'existing-hash');
 });
