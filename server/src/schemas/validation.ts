@@ -120,6 +120,33 @@ export const loginSchema = z.object({
   rememberMe: z.boolean().optional().default(true),
 });
 
+export const changeEmailSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newEmail: z
+    .string()
+    .trim()
+    .email('Enter a valid email address')
+    .max(254)
+    .toLowerCase(),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(10, 'New password must be at least 10 characters')
+      .max(128, 'Password must be 128 characters or fewer')
+      .refine(
+        (val) => /[a-z]/i.test(val) && /\d/.test(val),
+        'New password must include at least one letter and one number'
+      ),
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: 'New password must be different from your current password',
+    path: ['newPassword'],
+  });
+
 export const createCarSchema = z.object({
   title: z.string().trim().min(3, 'Title is required').max(160),
   brand: z.string().trim().min(2, 'Brand is required').max(60),

@@ -180,6 +180,8 @@ npm run dev
 - `POST /api/auth/login` — Staff email + password login (rate-limited: 15 req / 15 min); sets `httpOnly` cookie
 - `POST /api/auth/logout` — Clears auth cookie (CSRF-protected)
 - `GET /api/auth/me` — Returns current authenticated staff profile
+- `PATCH /api/auth/email` — Authenticated, CSRF-protected & rate-limited email change with current-password check and `tokenVersion` session rotation
+- `PATCH /api/auth/password` — Authenticated, CSRF-protected & rate-limited password change with bcrypt hashing and `tokenVersion` invalidation
 
 ### Admin Endpoints (Authenticated Staff + CSRF-Protected)
 - `GET /api/admin/stats` — Inventory totals, new enquiry counts, 7-day enquiry trend

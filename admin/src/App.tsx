@@ -26,6 +26,9 @@ const EnquiriesPage = React.lazy(() =>
 const SettingsPage = React.lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const AccountPage = React.lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
 
 function RouteFallback() {
   return (
@@ -84,6 +87,7 @@ const router = createBrowserRouter([
       { path: '/cars/new', element: <CarFormPage /> },
       { path: '/cars/:id/edit', element: <CarFormPage /> },
       { path: '/enquiries', element: <EnquiriesPage /> },
+      { path: '/account', element: <AccountPage /> },
       {
         path: '/settings',
         element: (

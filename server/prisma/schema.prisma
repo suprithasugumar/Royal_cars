@@ -111,6 +111,7 @@ model Staff {
   phone        String
   passwordHash String
   role         String   @default("STAFF") // MANAGER | STAFF
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }

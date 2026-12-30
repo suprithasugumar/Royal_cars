@@ -29,3 +29,20 @@ export const authLimiter = rateLimit({
     error: 'Too many login attempts. Please try again in 15 minutes.',
   },
 });
+
+/**
+ * Rate limiter for sensitive authenticated account changes (email & password updates).
+ */
+export function createAccountMutationLimiter(
+  maxRequests = env.NODE_ENV === 'test' ? 100 : 10
+) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: maxRequests,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+      error: 'Too many account update attempts. Please try again in 15 minutes.',
+    },
+  });
+}

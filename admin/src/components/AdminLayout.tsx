@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   Settings as SettingsIcon,
+  UserCog,
 } from 'lucide-react';
 import { BUSINESS_INFO, BottomNav, Button, ThemeToggle, cn, type BottomNavItem } from '@royal-cars/ui';
 
@@ -30,6 +31,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/cars/') && pathname.endsWith('/edit')) return 'Edit Car';
   if (pathname.startsWith('/cars')) return 'Cars Inventory';
   if (pathname.startsWith('/enquiries')) return 'Enquiries';
+  if (pathname.startsWith('/account')) return 'Account & Security';
   if (pathname.startsWith('/settings')) return 'Settings';
   return 'Royal Cars Admin';
 }
@@ -104,6 +106,13 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
       badgeCount: unreadCount,
       onClick: () => navigate('/enquiries'),
     },
+    {
+      id: 'account',
+      to: '/account',
+      label: 'Account',
+      icon: <UserCog className="h-5 w-5" aria-hidden="true" />,
+      onClick: () => navigate('/account'),
+    },
     ...(isManager
       ? [
           {
@@ -121,9 +130,11 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
     ? 'cars'
     : location.pathname.startsWith('/enquiries')
       ? 'enquiries'
-      : location.pathname.startsWith('/settings')
-        ? 'settings'
-        : 'dashboard';
+      : location.pathname.startsWith('/account')
+        ? 'account'
+        : location.pathname.startsWith('/settings')
+          ? 'settings'
+          : 'dashboard';
 
   const handleGlobalSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,7 +256,11 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
 
         {/* User Profile & Sign Out */}
         <div className="pt-4 border-t border-outline-variant flex flex-col gap-3">
-          <div className="px-1 flex items-center gap-2.5">
+          <Link
+            to="/account"
+            title="Account & Security"
+            className="px-1.5 py-1.5 -mx-1 rounded-btn flex items-center gap-2.5 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container"
+          >
             <span
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill bg-own-board-bg text-primary font-display text-xs font-extrabold"
               aria-hidden="true"
@@ -260,7 +275,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({
                 {staff?.email}
               </p>
             </div>
-          </div>
+          </Link>
           <Button
             variant="danger-soft"
             size="sm"

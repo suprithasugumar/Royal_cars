@@ -92,6 +92,20 @@ export function fetchCurrentStaff() {
   return requestJson<{ staff: StaffUser }>('/auth/me');
 }
 
+export function updateStaffEmail(newEmail: string, currentPassword: string) {
+  return requestJson<{ staff: StaffUser }>('/auth/email', {
+    method: 'PATCH',
+    body: JSON.stringify({ newEmail, currentPassword }),
+  });
+}
+
+export function updateStaffPassword(currentPassword: string, newPassword: string) {
+  return requestJson<{ ok: boolean; message: string }>('/auth/password', {
+    method: 'PATCH',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 // Stats
 export async function fetchAdminStats(): Promise<AdminStats> {
   const res = await requestJson<{ data: AdminStats }>('/admin/stats');

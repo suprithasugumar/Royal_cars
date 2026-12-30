@@ -1,6 +1,12 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchCurrentStaff, loginStaff, logoutStaff } from '../lib/api';
+import {
+  fetchCurrentStaff,
+  loginStaff,
+  logoutStaff,
+  updateStaffEmail,
+  updateStaffPassword,
+} from '../lib/api';
 import type { StaffUser } from '../lib/types';
 
 interface AuthContextValue {
@@ -8,6 +14,8 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<StaffUser>;
   logout: () => Promise<void>;
+  updateEmail: (newEmail: string, currentPassword: string) => Promise<StaffUser>;
+  updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -43,6 +51,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     queryClient.clear();
   };
 
+  const updateEmail = async (newEmail: string, currentPassword: string) => {
+    const res = await updateStaffEmail(newEmail, currentPassword);
+    queryClient.setQueryData(['auth-me'], res.staff);
+    return res.staff;
+  };
+
+  const updatePassword = async (currentPassword: string, newPassword: string) => {
+    await updateStaffPassword(currentPassword, newPassword);
+    await queryClient.invalidateQueries({ queryKey: ['auth-me'] });
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -50,6 +69,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isLoading,
         login,
         logout,
+        updateEmail,
+        updatePassword,
       }}
     >
       {children}

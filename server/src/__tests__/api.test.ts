@@ -523,6 +523,22 @@ test('Admin auth, RBAC (STAFF 403), CRUD, uploads (5MB/mime), enquiries, and aut
     .send(currentSettings)
     .expect(403);
 
+  // STAFF role can still update their own email and password
+  const updatedStaffEmail = `staff-qa-updated-${Date.now()}@royalcars.in`;
+  createdStaffEmails.push(updatedStaffEmail);
+  await staffAgent
+    .patch('/api/auth/email')
+    .send({ currentPassword: 'StaffPass123!', newEmail: updatedStaffEmail })
+    .expect(200);
+  await staffAgent
+    .patch('/api/auth/password')
+    .send({ currentPassword: 'StaffPass123!', newPassword: 'StaffNewPass456!' })
+    .expect(200);
+  await request(app)
+    .post('/api/auth/login')
+    .send({ email: updatedStaffEmail, password: 'StaffNewPass456!' })
+    .expect(200);
+
   // Admin enquiries filter & mark contacted
   const enqList = await agent
     .get('/api/admin/enquiries?filter=new')

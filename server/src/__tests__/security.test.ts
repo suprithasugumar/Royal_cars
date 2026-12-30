@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import bcrypt from 'bcryptjs';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import sharp from 'sharp';
@@ -22,6 +23,7 @@ import {
   safeDeleteUploadedFile,
   validateAndSaveGlbModel,
 } from '../middleware/upload.js';
+import { createAuthRouter, type AuthStaffRecord, type AuthStore } from '../routes/auth.js';
 
 test('buildEnvConfig enforces strict secrets & config in production', () => {
   const validProdEnv = {
@@ -272,4 +274,234 @@ test('Express HTTP layer enforces health, CORS, 401 auth guard, and Zod request 
       localityAndExpectedPrice: 'Kolathur, 4L',
     })
     .expect(400);
+
+  // Unauthenticated account updates must be rejected with 401
+  await request(app)
+    .patch('/api/auth/email')
+    .send({ currentPassword: 'OldPassword123', newEmail: 'new@royalcars.in' })
+    .expect(401);
+
+  await request(app)
+    .patch('/api/auth/password')
+    .send({ currentPassword: 'OldPassword123', newPassword: 'NewPassword123' })
+    .expect(401);
+});
+
+test('Admin account management enforces CSRF, auth, current password check, duplicate email, password strength, bcrypt, rate limit, and tokenVersion invalidation', async () => {
+  const initialPass = 'InitialPass123';
+  const records: AuthStaffRecord[] = [
+    {
+      id: 'staff-manager-1',
+      name: 'Balaji N',
+      email: 'balaji@royalcars.in',
+      phone: '+91 99628 29559',
+      role: 'MANAGER',
+      passwordHash: await bcrypt.hash(initialPass, 10),
+      tokenVersion: 0,
+    },
+    {
+      id: 'staff-user-2',
+      name: 'Suresh K',
+      email: 'suresh@royalcars.in',
+      phone: '+91 99628 29558',
+      role: 'STAFF',
+      passwordHash: await bcrypt.hash('OtherStaff123', 10),
+      tokenVersion: 0,
+    },
+  ];
+
+  const memoryStore: AuthStore = {
+    async findByEmail(email) {
+      return records.find((r) => r.email === email.toLowerCase()) ?? null;
+    },
+    async findById(id) {
+      return records.find((r) => r.id === id) ?? null;
+    },
+    async updateEmailAndBumpTokenVersion(id, email) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) throw new Error('Not found');
+      rec.email = email.toLowerCase();
+      rec.tokenVersion += 1;
+      return { ...rec };
+    },
+    async updatePasswordAndBumpTokenVersion(id, passwordHash) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) throw new Error('Not found');
+      rec.passwordHash = passwordHash;
+      rec.tokenVersion += 1;
+      return { ...rec };
+    },
+  };
+
+  const authApp = express();
+  authApp.use(express.json());
+  authApp.use(cookieParser());
+  authApp.use(
+    '/api/auth',
+    createAuthRouter(memoryStore, {
+      csrf: {
+        cookieName: 'royal_cars_token',
+        allowedOrigins: ['https://admin-royalcars.pages.dev'],
+        isProduction: true,
+      },
+      accountRateLimitMax: 25,
+    })
+  );
+  authApp.use(errorHandler);
+
+  // 1. Unauthenticated requests -> 401
+  await request(authApp)
+    .patch('/api/auth/email')
+    .send({ currentPassword: initialPass, newEmail: 'new@royalcars.in' })
+    .expect(401);
+  await request(authApp)
+    .patch('/api/auth/password')
+    .send({ currentPassword: initialPass, newPassword: 'BetterPassword99' })
+    .expect(401);
+
+  // 2. Sign in from two sessions (browserA and staleBrowser)
+  const browserA = request.agent(authApp);
+  const staleBrowser = request.agent(authApp);
+  await browserA
+    .post('/api/auth/login')
+    .send({ email: 'balaji@royalcars.in', password: initialPass })
+    .expect(200);
+  await staleBrowser
+    .post('/api/auth/login')
+    .send({ email: 'balaji@royalcars.in', password: initialPass })
+    .expect(200);
+
+  // 3. Missing CSRF origin or X-Requested-With in production -> 403
+  await browserA
+    .patch('/api/auth/email')
+    .send({ currentPassword: initialPass, newEmail: 'updated@royalcars.in' })
+    .expect(403);
+  await browserA
+    .patch('/api/auth/password')
+    .set('Origin', 'https://admin-royalcars.pages.dev')
+    .send({ currentPassword: initialPass, newPassword: 'BetterPassword99' })
+    .expect(403);
+
+  const csrfHeaders = {
+    Origin: 'https://admin-royalcars.pages.dev',
+    'X-Requested-With': 'fetch',
+  };
+
+  // 4. Incorrect current password -> 401 (no mutation)
+  await browserA
+    .patch('/api/auth/email')
+    .set(csrfHeaders)
+    .send({ currentPassword: 'WrongPassword1', newEmail: 'updated@royalcars.in' })
+    .expect(401);
+  await browserA
+    .patch('/api/auth/password')
+    .set(csrfHeaders)
+    .send({ currentPassword: 'WrongPassword1', newPassword: 'BetterPassword99' })
+    .expect(401);
+  assert.equal(records[0].tokenVersion, 0);
+
+  // 5. Duplicate email -> 409
+  await browserA
+    .patch('/api/auth/email')
+    .set(csrfHeaders)
+    .send({ currentPassword: initialPass, newEmail: 'suresh@royalcars.in' })
+    .expect(409);
+  assert.equal(records[0].email, 'balaji@royalcars.in');
+
+  // 6. Weak / identical new passwords -> 400
+  for (const badPassword of ['short1', 'OnlyLettersNoDigits', '123456789012', initialPass]) {
+    await browserA
+      .patch('/api/auth/password')
+      .set(csrfHeaders)
+      .send({ currentPassword: initialPass, newPassword: badPassword })
+      .expect(400);
+  }
+  assert.equal(records[0].tokenVersion, 0);
+
+  // 7. Successful email change bumps tokenVersion, rotates cookie, invalidates staleBrowser
+  const emailRes = await browserA
+    .patch('/api/auth/email')
+    .set(csrfHeaders)
+    .send({ currentPassword: initialPass, newEmail: 'Balaji.New@RoyalCars.in' })
+    .expect(200);
+  assert.equal(emailRes.body.staff.email, 'balaji.new@royalcars.in');
+  assert.equal(emailRes.body.staff.passwordHash, undefined);
+  assert.equal(records[0].tokenVersion, 1);
+
+  // Older token (tokenVersion 0) is rejected immediately
+  await staleBrowser.get('/api/auth/me').expect(401);
+  // Active browser keeps working with updated email
+  const meAfterEmail = await browserA.get('/api/auth/me').expect(200);
+  assert.equal(meAfterEmail.body.staff.email, 'balaji.new@royalcars.in');
+
+  // Old email cannot sign in; new email can sign in
+  await request(authApp)
+    .post('/api/auth/login')
+    .send({ email: 'balaji@royalcars.in', password: initialPass })
+    .expect(401);
+  const secondSession = request.agent(authApp);
+  await secondSession
+    .post('/api/auth/login')
+    .send({ email: 'balaji.new@royalcars.in', password: initialPass })
+    .expect(200);
+
+  // 8. Successful password change hashes with bcrypt, bumps tokenVersion, invalidates secondSession
+  const nextPass = 'RotatedPass2026!';
+  await browserA
+    .patch('/api/auth/password')
+    .set(csrfHeaders)
+    .send({ currentPassword: initialPass, newPassword: nextPass })
+    .expect(200);
+  assert.equal(records[0].tokenVersion, 2);
+  assert.notEqual(records[0].passwordHash, nextPass);
+  assert.equal(await bcrypt.compare(nextPass, records[0].passwordHash), true);
+
+  // secondSession (tokenVersion 1) is now invalidated; browserA remains authenticated
+  await secondSession.get('/api/auth/me').expect(401);
+  await browserA.get('/api/auth/me').expect(200);
+
+  // Old password rejected, new password accepted
+  await request(authApp)
+    .post('/api/auth/login')
+    .send({ email: 'balaji.new@royalcars.in', password: initialPass })
+    .expect(401);
+  await request(authApp)
+    .post('/api/auth/login')
+    .send({ email: 'balaji.new@royalcars.in', password: nextPass })
+    .expect(200);
+
+  // 9. Account rate limit check on a tight threshold
+  const tightApp = express();
+  tightApp.use(express.json());
+  tightApp.use(cookieParser());
+  tightApp.use(
+    '/api/auth',
+    createAuthRouter(memoryStore, {
+      csrf: {
+        cookieName: 'royal_cars_token',
+        allowedOrigins: ['https://admin-royalcars.pages.dev'],
+        isProduction: false,
+      },
+      accountRateLimitMax: 2,
+    })
+  );
+  tightApp.use(errorHandler);
+
+  const tightAgent = request.agent(tightApp);
+  await tightAgent
+    .post('/api/auth/login')
+    .send({ email: 'balaji.new@royalcars.in', password: nextPass })
+    .expect(200);
+  await tightAgent
+    .patch('/api/auth/password')
+    .send({ currentPassword: 'Wrong1', newPassword: 'ValidPass123' })
+    .expect(401);
+  await tightAgent
+    .patch('/api/auth/password')
+    .send({ currentPassword: 'Wrong1', newPassword: 'ValidPass123' })
+    .expect(401);
+  await tightAgent
+    .patch('/api/auth/password')
+    .send({ currentPassword: 'Wrong1', newPassword: 'ValidPass123' })
+    .expect(429);
 });
