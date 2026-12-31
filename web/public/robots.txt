@@ -1,2 +1,4 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
+
+Sitemap: https://royal-cars-web.pages.dev/sitemap.xml
